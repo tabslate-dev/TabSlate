@@ -69,7 +69,37 @@ const ONE_ARGUMENT_KEYS = [
   "tabsRail_thisWindow",
 ];
 
+/** Copy of the old header, of the two page title blocks and of the type-filter chip. No component reads it any more. */
+const REMOVED_KEYS = [
+  "header_filterAll",
+  "header_filterFavorites",
+  "header_filterWithTags",
+  "header_filterWithoutTags",
+  "header_titleBookmarks",
+  "header_filterBy",
+  "header_clearFilter",
+  "header_viewSmallCards",
+  "header_viewLargeCards",
+  "bookmarksContent_filtered",
+  "bookmarksContent_favoritesOnly",
+  "bookmarksContent_withTags",
+  "bookmarksContent_withoutTags",
+  "activeFilterChips_removeTypeFilter",
+  "favoritesContent_title",
+  "favoritesContent_count_one",
+  "favoritesContent_count_other",
+  "favoritesContent_markedAsFavorite",
+  "favoritesContent_filtered",
+];
+
 for (const locale of ["en", "zh_CN"]) {
+  test(`${locale} no longer carries the copy of the removed header, title blocks and type chip`, () => {
+    const messages = readMessages(locale);
+    for (const key of REMOVED_KEYS) {
+      expect(messages.has(key), key).toBe(false);
+    }
+  });
+
   test(`${locale} has every plain string`, () => {
     const messages = readMessages(locale);
     for (const key of PLAIN_KEYS) {

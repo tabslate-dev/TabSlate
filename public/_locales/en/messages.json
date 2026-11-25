@@ -525,32 +525,11 @@
   "header_sortAlphaZA": {
     "message": "Alphabetical (Z-A)"
   },
-  "header_filterAll": {
-    "message": "All Bookmarks"
-  },
-  "header_filterFavorites": {
-    "message": "Favorites Only"
-  },
-  "header_filterWithTags": {
-    "message": "With Tags"
-  },
-  "header_filterWithoutTags": {
-    "message": "Without Tags"
-  },
-  "header_titleBookmarks": {
-    "message": "Bookmarks"
-  },
   "header_sortBy": {
     "message": "Sort by"
   },
-  "header_filterBy": {
-    "message": "Filter by"
-  },
   "header_filter": {
     "message": "Filter"
-  },
-  "header_clearFilter": {
-    "message": "Clear filter"
   },
   "header_addBookmark": {
     "message": "Add Bookmark"
@@ -697,12 +676,6 @@
   },
   "header_viewModes": {
     "message": "View"
-  },
-  "header_viewSmallCards": {
-    "message": "Small cards"
-  },
-  "header_viewLargeCards": {
-    "message": "Large cards"
   },
   "search_placeholderCollection": {
     "message": "Search bookmarks in this collection..."
@@ -1310,23 +1283,8 @@
       }
     }
   },
-  "bookmarksContent_filtered": {
-    "message": " (filtered)"
-  },
-  "bookmarksContent_favoritesOnly": {
-    "message": "Favorites only"
-  },
-  "bookmarksContent_withTags": {
-    "message": "With tags"
-  },
-  "bookmarksContent_withoutTags": {
-    "message": "Without tags"
-  },
   "bookmarksContent_clearFilters": {
     "message": "Clear filters"
-  },
-  "activeFilterChips_removeTypeFilter": {
-    "message": "Remove filter"
   },
   "activeFilterChips_removeTag": {
     "message": "Remove tag filter: $1",
@@ -1339,36 +1297,11 @@
   "activeFilterChips_clearAll": {
     "message": "Clear all"
   },
-  "favoritesContent_title": {
-    "message": "Favorite Bookmarks"
-  },
-  "favoritesContent_count_one": {
-    "message": "$1 bookmark",
-    "placeholders": {
-      "1": {
-        "content": "$1"
-      }
-    }
-  },
-  "favoritesContent_count_other": {
-    "message": "$1 bookmarks",
-    "placeholders": {
-      "1": {
-        "content": "$1"
-      }
-    }
-  },
-  "favoritesContent_markedAsFavorite": {
-    "message": "marked as favorite"
-  },
   "favoritesContent_emptyTitle": {
     "message": "No favorites yet"
   },
   "favoritesContent_emptyDesc": {
     "message": "Star a bookmark to add it to your favorites."
-  },
-  "favoritesContent_filtered": {
-    "message": " (filtered)"
   },
   "favoritesContent_noMatchTitle": {
     "message": "No favorites match the selected tags"

@@ -525,32 +525,11 @@
   "header_sortAlphaZA": {
     "message": "名称（Z-A）"
   },
-  "header_filterAll": {
-    "message": "全部书签"
-  },
-  "header_filterFavorites": {
-    "message": "仅收藏"
-  },
-  "header_filterWithTags": {
-    "message": "有标签"
-  },
-  "header_filterWithoutTags": {
-    "message": "无标签"
-  },
-  "header_titleBookmarks": {
-    "message": "书签"
-  },
   "header_sortBy": {
     "message": "排序"
   },
-  "header_filterBy": {
-    "message": "筛选"
-  },
   "header_filter": {
     "message": "筛选"
-  },
-  "header_clearFilter": {
-    "message": "清除筛选"
   },
   "header_addBookmark": {
     "message": "添加书签"
@@ -697,12 +676,6 @@
   },
   "header_viewModes": {
     "message": "视图"
-  },
-  "header_viewSmallCards": {
-    "message": "小卡片"
-  },
-  "header_viewLargeCards": {
-    "message": "大卡片"
   },
   "search_placeholderCollection": {
     "message": "搜索此收藏集中的书签…"
@@ -1310,23 +1283,8 @@
       }
     }
   },
-  "bookmarksContent_filtered": {
-    "message": "（已筛选）"
-  },
-  "bookmarksContent_favoritesOnly": {
-    "message": "仅收藏"
-  },
-  "bookmarksContent_withTags": {
-    "message": "有标签"
-  },
-  "bookmarksContent_withoutTags": {
-    "message": "无标签"
-  },
   "bookmarksContent_clearFilters": {
     "message": "清除筛选"
-  },
-  "activeFilterChips_removeTypeFilter": {
-    "message": "移除筛选"
   },
   "activeFilterChips_removeTag": {
     "message": "移除标签筛选：$1",
@@ -1339,36 +1297,11 @@
   "activeFilterChips_clearAll": {
     "message": "全部清除"
   },
-  "favoritesContent_title": {
-    "message": "收藏书签"
-  },
-  "favoritesContent_count_one": {
-    "message": "$1 个书签",
-    "placeholders": {
-      "1": {
-        "content": "$1"
-      }
-    }
-  },
-  "favoritesContent_count_other": {
-    "message": "$1 个书签",
-    "placeholders": {
-      "1": {
-        "content": "$1"
-      }
-    }
-  },
-  "favoritesContent_markedAsFavorite": {
-    "message": "已收藏"
-  },
   "favoritesContent_emptyTitle": {
     "message": "暂无收藏书签"
   },
   "favoritesContent_emptyDesc": {
     "message": "点击书签旁的星标图标即可将其加入收藏。"
-  },
-  "favoritesContent_filtered": {
-    "message": "（已筛选）"
   },
   "favoritesContent_noMatchTitle": {
     "message": "没有符合所选标签的收藏书签"

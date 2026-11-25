@@ -94,16 +94,31 @@ TabSlate/
 │       ├── tabs-dnd-provider.tsx # 全局 DnD context（tab → collection/saved-group）
 │       ├── tab-row.tsx         # 单行 tab 组件（React.memo）
 │       ├── stats-cards.tsx     # 书签统计卡片
-│       ├── search-box.tsx      # 统一搜索栏（新标签页英雄区 + 集合内联）；open tabs / 书签 / 网页搜索三段下拉（网页搜索经 runWebSearch 在当前标签页交给浏览器默认搜索引擎）；size="sm|lg"；collectionId 过滤
-│       ├── hero-section.tsx    # 新标签页英雄区：时钟 + SearchBox（lg）+ AdBanner
-│       ├── content.tsx         # / 路由：书签小卡片/大卡片；全部书签视图（无筛选时）顶部渲染 HeroSection（SearchBox lg）；集合视图内嵌 SearchBox（sm）
-│       ├── header.tsx          # 顶部搜索/过滤栏
+│       ├── search-box.tsx      # 全页唯一的搜索栏（挂在顶栏）；open tabs / 书签 / 网页搜索三段下拉（网页搜索经 runWebSearch 在当前标签页交给浏览器默认搜索引擎）；collectionId 过滤；shortcut 提示
+│       ├── dashboard-frame.tsx # 侧栏右边的框架：DashboardTopBar + BookmarksToolbar + <Outlet /> + TabsRail
+│       ├── top-bar.tsx         # 顶栏（所有路由）：标题与数量、SearchBox、时间、添加、主题、语言、GitHub、右栏开关
+│       ├── bookmarks-toolbar.tsx # 工具栏（仅 / 和 /favorites）：类型筛选、排序、卡片/列表/画廊、显示选项
+│       ├── display-options.tsx # 显示选项 Popover：预览行数、网址与标签、常用栏（本机偏好）
+│       ├── content/            # / 路由：书架视图
+│       │   ├── index.tsx       # BookmarksContent：由 buildShelfRows 的行驱动虚拟列表；吸顶的书架标题
+│       │   ├── shelf-header.tsx # 书架标题：折叠箭头、三态复选框（CollectionSelectionCheckbox）、⋯ 菜单
+│       │   ├── droppable-band.tsx # 一行落点（DroppableBand）与落点 id（bandDropId / bandCollectionKey）
+│       │   ├── draggable-bookmark-card.tsx # 可拖拽的书签卡片
+│       │   ├── shelf-highlight.tsx # 拖拽经过时的整段书架高亮（唯一读取拖拽 context 的元素）
+│       │   ├── quick-access.tsx # 常用栏：收藏书签磁贴
+│       │   ├── sponsored-card.tsx # 赞助卡片（homepageAds 中的一条）
+│       │   └── row-metrics.ts  # 滚动区留白、行高估算、常用栏容量、整段高亮的位置
 │       ├── workspace-rail.tsx  # 最左侧工作区切换轨道
-│       ├── tabs-rail.tsx       # 最右侧标签页快速预览轨道
+│       ├── tabs-rail.tsx       # 最右侧打开的标签页面板（248px，由顶栏开关收起）；TabsRail、RailTabRow
 │       ├── settings-dialog.tsx # 设置对话框：General（全局搜索浮层开关、导入书签等）/ Plan（套餐配额）/ Account（账户信息、删除账户）三个标签页
-│       ├── bookmark-card.tsx   # 书签小卡片与大卡片（大卡片带封面）
-│       ├── bookmark-cover.tsx  # 大卡片封面与占位图
-│       ├── favorites-content.tsx
+│       ├── bookmark-card/      # 书签卡片
+│       │   ├── index.tsx       # BookmarkCard：variant = grid（卡片）/ list（列表行）/ gallery（画廊）
+│       │   ├── grid-card.tsx、list-card.tsx、gallery-card.tsx # 三种变体
+│       │   ├── use-bookmark-card.tsx # 三种变体共用的标签、操作与菜单
+│       │   ├── card-state.ts   # 状态样式（cardStateClassName）与选择逻辑（useCardSelection）
+│       │   └── selection-badge.tsx、hover-actions.tsx、inline-tags.tsx、card-status.tsx # 多选角标、悬停操作、#标签、备注与收藏标记
+│       ├── bookmark-cover.tsx  # 画廊卡片的封面与占位图
+│       ├── favorites-content.tsx # /favorites：与书签库共用卡片、三种布局和多选；不虚拟化
 │       ├── archive-content.tsx
 │       └── trash-content.tsx
 │
@@ -113,7 +128,8 @@ TabSlate/
 │   ├── workspace-store.ts  # 工作区/集合/标签配置；含 localSeq、mergeFromServer、setLocalSeq
 │   ├── groups-store.ts     # 保存的标签组（含 dnd-kit 排序数据）
 │   ├── plan-store.ts       # 套餐配额状态；fetchPlan (GET /api/plan)，5 分钟 TTL；checkQuota(resource, localCount)/showQuotaAlert/incrementUsage/decrementUsage；持久化到 chrome.storage.local (key "tabslate-plan")
-│   ├── settings-store.ts   # 书签视图偏好（viewMode/sortBy）：本机 kv["bookmark-view-prefs"] + 经 /preferences 跨设备同步
+│   ├── settings-store.ts   # 书签视图偏好（viewMode/sortBy）：本机 kv["bookmark-view-prefs"] + 经 /preferences 跨设备同步；本机显示偏好（display、collapsedCollectionIds、tabsRailOpen），不同步
+│   ├── content-summary-store.ts # 当前页面报给顶栏的筛选后书签数（仅内存）
 │   └── tabs-store.ts       # Chrome 当前窗口标签页（非持久化）
 │
 ├── types/
@@ -138,9 +154,14 @@ TabSlate/
 │   ├── tag-cloud.ts        # 侧栏标签云：orderTagsByUsage()、visibleRootTags()（顶层上限 12）、rootTagId()
 │   ├── duplicate-lookup.ts # findVisibleDuplicates()：只匹配可见书签，附带集合/工作区位置
 │   ├── view-preferences.ts # 书签视图偏好：类型、校验、本机 kv 与 /preferences 读写、updatedAt 先后判定
+│   ├── display-preferences.ts # 本机显示偏好：kv["content-display-prefs"] / ["collapsed-collections"] / ["tabs-rail-open"] 的校验与读写
+│   ├── shelf-rows.ts       # 书架视图的行模型：列数、预览容量、buildShelfRows（行、viewOrder、onScreenOrder）
+│   ├── virtual-range.ts    # 虚拟列表的 rangeExtractor：吸顶行与固定渲染的行
+│   ├── bookmark-display.ts # 常用栏名称、列表日期
+│   ├── route-titles.ts     # 路由标题的 message key；哪些路由是书签列表
 │   ├── reveal-bookmark.ts  # revealBookmark(id)：切换到书签所在工作区/集合、清空筛选并高亮
 │   ├── context-menu-save.ts # 右键菜单保存的重复判定（严格规则，当前工作区）
-│   ├── browser/            # 浏览器差异封装：data-collection（Firefox 同意）、action-badge（保存角标）、commands（保存快捷键）等
+│   ├── browser/            # 浏览器差异封装：data-collection（Firefox 同意）、action-badge（保存角标）、commands（保存与全局搜索快捷键）等
 │   ├── analytics.ts        # 匿名分析模块；`analytics.init()` + `analytics.track(name, props?)`；fire-and-forget POST 到自部署 OpenPanel `/api/track`；两个 env var 均为空时 no-op；Firefox 构建（编译期 `import.meta.env.FIREFOX`）导出 no-op 客户端；session ID 存 `chrome.storage.local["tabslate-analytics-id"]`
 │   └── chrome/
 │       ├── tabs.ts         # Chrome tabs API 封装
@@ -152,6 +173,7 @@ TabSlate/
 │   ├── use-preference-sync-consent.ts   # Firefox 视图偏好同步开关的授权状态
 │   ├── use-workspace-collection-reset.ts # 所选集合不在当前工作区时回退到 "all"
 │   ├── use-highlight-deep-link.ts       # 处理 #/?highlight=<id> 深链
+│   ├── use-element-width.ts   # 元素宽度（ResizeObserver）；书架视图与收藏页按它算列数
 │   ├── use-settled-height.ts  # 跟踪元素高度，可按需保持上一次的值（侧栏底部浮层的留白）
 │   └── use-mobile.ts          # 响应式断点检测
 │
@@ -233,8 +255,8 @@ chrome.storage.local 不再用于跨页面数据同步。各进程通过 `chrome
 
 | 路径 | 组件 | 说明 |
 |---|---|---|
-| `/` | `BookmarksContent` | 书签主界面（grid/gallery）；顶部搜索栏（书签 + open tabs + 浏览器默认搜索引擎回退）；支持 `?highlight=<bookmarkId>` 深链（`useHighlightDeepLink`） |
-| `/favorites` | `FavoritesContent` | 收藏夹 |
+| `/` | `BookmarksContent` | 书签主界面：书架视图（每个收藏集一段，带预览），卡片/列表/画廊三种布局；支持 `?highlight=<bookmarkId>` 深链（`useHighlightDeepLink`） |
+| `/favorites` | `FavoritesContent` | 收藏页：与书签主界面共用卡片、布局和多选 |
 | `/archive` | `ArchiveContent` | 已归档集合卡片（含一键还原）+ 已归档单个书签 |
 | `/trash` | `TrashContent` | 已删除集合 + 已删除保存组（含还原 + 永久删除）+ 已删除单个书签 |
 | `/tabs` | `TabsPanel` | 当前标签页管理 |
@@ -248,14 +270,15 @@ chrome.storage.local 不再用于跨页面数据同步。各进程通过 `chrome
 │ space│ Sidebar  │   Content Area         │  Rail    │
 │ Rail │          │  (route-dependent)     │ (右侧预览)│
 │      │          │                        │          │
-│ 52px │ 240px    │   flex-1               │ 240px    │
+│ 52px │ 240px    │   flex-1               │ 248px    │
 └──────┴──────────┴────────────────────────┴──────────┘
 ```
 
 - `WorkspaceRail`：最左侧，工作区切换 + 主题切换
 - `BookmarksSidebar`：左侧，集合/分组/标签导航，同时是 DnD drop target
-- 内容区：响应路由
-- `TabsRail`：右侧，当前标签页快速浏览（仅桌面端 lg+）
+- 内容区与右栏由 `DashboardFrame` 组合，底色 `--canvas`，没有外框，列之间只有 1px 分隔线
+- 内容区：顶栏（56px，所有路由）、工具栏（40px，仅 `/` 与 `/favorites`）和路由页面；只有路由页面滚动
+- `TabsRail`：右侧，打开的标签页（仅桌面端 lg+）；可由顶栏开关收起，状态存 `kv["tabs-rail-open"]`
 
 ## DnD（拖拽）系统
 
