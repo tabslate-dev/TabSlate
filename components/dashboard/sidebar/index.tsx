@@ -1,6 +1,4 @@
 import * as React from "react";
-import { useDroppable } from "@dnd-kit/core";
-import { useTabsDndContext } from "@/components/dashboard/tabs-dnd-provider";
 import { Link, useLocation } from "react-router-dom";
 import {
   Sidebar,
@@ -13,7 +11,6 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
 import {
   Bookmark,
   ChevronRight,
@@ -25,7 +22,6 @@ import { useBookmarksStore } from "@/store/bookmarks-store";
 import { useGroupsStore } from "@/store/groups-store";
 import { useWorkspaceStore } from "@/store/workspace-store";
 import { TAB_GROUP_COLORS } from "@/lib/chrome/tab-groups";
-import type { Collection } from "@/lib/types";
 import { CollectionDialog } from "./collection-dialog";
 import { SidebarCollectionRow } from "./collection-row";
 import { SidebarTagsSection } from "./tags-section";
@@ -35,6 +31,7 @@ import { SyncStatusIndicator } from "./sync-status";
 import type { SyncStatus } from "@/lib/sync-engine";
 import { QuotaCard } from "./quota-card";
 import { UserProfile } from "./user-profile";
+import { DroppableZone } from "./droppable-zone";
 import { SidebarBody } from "./sidebar-body";
 import { SidebarNav } from "./sidebar-nav";
 import { useSettledHeight } from "@/hooks/use-settled-height";
@@ -45,40 +42,6 @@ import { useAuthStore } from "@/store/auth-store";
 import { getActiveWorkspaceCollections, isActiveWorkspace } from "@/lib/workspace-visibility";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
-
-// ---------------------------------------------------------------------------
-// DroppableZone — generic drop target wrapper.
-// Owns its own DnD subscriptions so BookmarksSidebar never re-renders on drag.
-// ---------------------------------------------------------------------------
-function DroppableZone({ id, children }: { id: string; children: React.ReactNode }) {
-  const { setNodeRef, isOver } = useDroppable({ id });
-  const { activeData } = useTabsDndContext();
-
-  const isAccepting = React.useMemo(() => {
-    if (!activeData) { return false; }
-    // Collection zones accept tabs, groups (to save all tabs), and bookmarks (to move/copy)
-    if (id.startsWith("sidebar-collection-")) {
-      return ["tab", "tab-group", "bookmark"].includes(activeData.type);
-    }
-    // Groups zone currently only accepts tab-groups to save them
-    if (id === "sidebar-groups") {
-      return activeData.type === "tab-group";
-    }
-    return false;
-  }, [id, activeData]);
-
-  return (
-    <div
-      ref={setNodeRef}
-      className={cn(
-        "rounded-md transition-all duration-200",
-        isOver && isAccepting && "ring-1 ring-primary/40 bg-primary/5"
-      )}
-    >
-      {children}
-    </div>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // AddItemButton
