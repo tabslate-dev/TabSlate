@@ -38,6 +38,7 @@ export interface AppModules {
   createRoot: typeof import("react-dom/client").createRoot;
   useBookmarksStore: typeof import("@/store/bookmarks-store").useBookmarksStore;
   useWorkspaceStore: typeof import("@/store/workspace-store").useWorkspaceStore;
+  useSettingsStore: typeof import("@/store/settings-store").useSettingsStore;
 }
 
 function createMemoryStorage(): StateStorage {
@@ -102,10 +103,14 @@ export async function installAppModules(replacer: ModuleReplacer): Promise<AppMo
     "@/store/i18n-store",
     await importFresh<typeof import("@/store/i18n-store")>("store/i18n-store.ts"),
   );
+  // Views read their layout preferences from the settings store, which subscribes to the bookmarks store above.
+  const settingsStore = await importFresh<typeof import("@/store/settings-store")>("store/settings-store.ts");
+  await replacer.replace("@/store/settings-store", settingsStore);
   return {
     createRoot: reactDomClient.createRoot,
     useBookmarksStore: bookmarksStore.useBookmarksStore,
     useWorkspaceStore: workspaceStore.useWorkspaceStore,
+    useSettingsStore: settingsStore.useSettingsStore,
   };
 }
 

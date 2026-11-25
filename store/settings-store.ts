@@ -11,6 +11,15 @@ import {
   type PreferenceCredentials,
   type PushViewPrefsResult,
 } from "@/lib/view-preferences";
+import {
+  DEFAULT_CONTENT_DISPLAY_PREFS,
+  readLocalDisplayState,
+  writeCollapsedCollections,
+  writeContentDisplayPrefs,
+  writeTabsRailOpen,
+  type ContentDisplayPrefs,
+  type LocalDisplayState,
+} from "@/lib/display-preferences";
 
 const PUSH_DEBOUNCE_MS = 1000;
 
@@ -18,8 +27,18 @@ export type GetPreferenceCredentials = () => PreferenceCredentials | null;
 
 interface SettingsState {
   _hydrated: boolean;
+  /** How the content area is laid out on this device. Not synced. */
+  display: ContentDisplayPrefs;
+  /** Shelves the user collapsed, by collection id ("uncategorized" for the uncategorized shelf). */
+  collapsedCollectionIds: readonly string[];
+  tabsRailOpen: boolean;
   hydrate: () => Promise<void>;
   reset: () => void;
+  setDisplayPrefs: (patch: Partial<ContentDisplayPrefs>) => void;
+  toggleCollectionCollapsed: (collectionId: string) => void;
+  /** Forgets collapsed shelves whose collection no longer exists. */
+  pruneCollapsedCollections: (knownIds: ReadonlySet<string>) => void;
+  setTabsRailOpen: (open: boolean) => void;
   /** Remembers how to reach the server for this sync session and reconciles view preferences once. */
   startPreferenceSync: (getCredentials: GetPreferenceCredentials) => Promise<void>;
   /** Reconciles view preferences again, e.g. after Firefox consent is granted. */
@@ -185,8 +204,11 @@ async function reconcileViewPrefs(): Promise<void> {
   }
 }
 
-export const useSettingsStore = create<SettingsState>((set) => ({
+export const useSettingsStore = create<SettingsState>((set, get) => ({
   _hydrated: false,
+  display: DEFAULT_CONTENT_DISPLAY_PREFS,
+  collapsedCollectionIds: [],
+  tabsRailOpen: true,
   hydrate: async () => {
     try {
       const local = await readLocalViewPrefs();
@@ -196,6 +218,12 @@ export const useSettingsStore = create<SettingsState>((set) => ({
     } catch {
       // Unreadable preferences keep the defaults.
     }
+    let localDisplay: LocalDisplayState | null = null;
+    try {
+      localDisplay = await readLocalDisplayState();
+    } catch {
+      // Unreadable display preferences keep the defaults.
+    }
     unsubscribeViewPrefs?.();
     unsubscribeViewPrefs = useBookmarksStore.subscribe((state, previous) => {
       if (applyingRemote || (state.viewMode === previous.viewMode && state.sortBy === previous.sortBy)) {
@@ -203,13 +231,47 @@ export const useSettingsStore = create<SettingsState>((set) => ({
       }
       void recordLocalChange().catch(() => {});
     });
-    set({ _hydrated: true });
+    set(localDisplay ? { _hydrated: true, ...localDisplay } : { _hydrated: true });
   },
   reset: () => {
     clearPushTimer();
     preferenceCredentials = null;
     sessionVersion += 1;
-    set({ _hydrated: true });
+    set({
+      _hydrated: true,
+      display: DEFAULT_CONTENT_DISPLAY_PREFS,
+      collapsedCollectionIds: [],
+      tabsRailOpen: true,
+    });
+  },
+  setDisplayPrefs: (patch) => {
+    const display = { ...get().display, ...patch };
+    set({ display });
+    void writeContentDisplayPrefs(display).catch(() => {});
+  },
+  toggleCollectionCollapsed: (collectionId) => {
+    const current = get().collapsedCollectionIds;
+    const next = current.includes(collectionId)
+      ? current.filter((id) => id !== collectionId)
+      : [...current, collectionId];
+    set({ collapsedCollectionIds: next });
+    void writeCollapsedCollections(next).catch(() => {});
+  },
+  pruneCollapsedCollections: (knownIds) => {
+    const current = get().collapsedCollectionIds;
+    const next = current.filter((id) => knownIds.has(id));
+    if (next.length === current.length) {
+      return;
+    }
+    set({ collapsedCollectionIds: next });
+    void writeCollapsedCollections(next).catch(() => {});
+  },
+  setTabsRailOpen: (open) => {
+    if (get().tabsRailOpen === open) {
+      return;
+    }
+    set({ tabsRailOpen: open });
+    void writeTabsRailOpen(open).catch(() => {});
   },
   startPreferenceSync: async (getCredentials) => {
     clearPushTimer();
