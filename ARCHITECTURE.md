@@ -67,7 +67,10 @@ TabSlate/
 │       │   ├── sync-status.tsx # SyncStatusIndicator 按钮（idle/syncing/error/offline 四色指示）
 │       │   ├── section-header.tsx    # 可折叠分区标题
 │       │   ├── collection-row.tsx    # 集合行：⋯ 与右键菜单、编辑对话框
-│       │   ├── tags-section.tsx      # 标签分区：计数、搜索、右键菜单（重命名/改色/删除）
+│       │   ├── sidebar-body.tsx      # 滚动列表区 + 固定在其下方的区域（窗口高度 < 640px 时整体滚动）
+│       │   ├── sidebar-nav.tsx       # 固定的导航四行：打开的标签页与分组、收藏、归档、回收站
+│       │   ├── tags-section.tsx      # 标签分区：标签云（按使用次数排序、顶层最多 12 个）、搜索、对话框
+│       │   ├── tag-cloud-chip.tsx    # 标签云里的一个标签：筛选按钮、展开子标签按钮、右键菜单
 │       │   ├── collection-dialog.tsx
 │       │   ├── tag-dialog.tsx        # 新建/编辑标签（名称不可为空、不可重名）
 │       │   ├── tag-delete-dialog.tsx # 删除标签确认（显示受影响书签数）
@@ -132,6 +135,7 @@ TabSlate/
 │   ├── id.ts               # generateId()
 │   ├── bookmark-utils.ts   # normalizeFavicon()、findDuplicateBookmark()、normalizeUrl()、getNormalizedUrlSet()
 │   ├── url-match.ts        # 重复检测 URL 规则：strictUrlKey()（拦截）/ looseUrlKey()（提示）/ findUrlMatches()
+│   ├── tag-cloud.ts        # 侧栏标签云：orderTagsByUsage()、visibleRootTags()（顶层上限 12）、rootTagId()
 │   ├── duplicate-lookup.ts # findVisibleDuplicates()：只匹配可见书签，附带集合/工作区位置
 │   ├── view-preferences.ts # 书签视图偏好：类型、校验、本机 kv 与 /preferences 读写、updatedAt 先后判定
 │   ├── reveal-bookmark.ts  # revealBookmark(id)：切换到书签所在工作区/集合、清空筛选并高亮
@@ -148,6 +152,7 @@ TabSlate/
 │   ├── use-preference-sync-consent.ts   # Firefox 视图偏好同步开关的授权状态
 │   ├── use-workspace-collection-reset.ts # 所选集合不在当前工作区时回退到 "all"
 │   ├── use-highlight-deep-link.ts       # 处理 #/?highlight=<id> 深链
+│   ├── use-settled-height.ts  # 跟踪元素高度，可按需保持上一次的值（侧栏底部浮层的留白）
 │   └── use-mobile.ts          # 响应式断点检测
 │
 └── wxt.config.ts            # 扩展 manifest、权限配置
