@@ -1,20 +1,24 @@
-import { BulkActionBar } from "@/components/dashboard/bulk-actions";
-import { SelectionOrdersProvider } from "@/components/dashboard/shared/selection-orders";
-import { useSelectionScope } from "@/hooks/use-selection-scope";
-
 import * as React from "react";
-import { sortBookmarks } from "@/lib/bookmark-utils";
-import { bookmarksAsArray, useBookmarksStore } from "@/store/bookmarks-store";
-import { useWorkspaceStore } from "@/store/workspace-store";
-import { BookmarkCard } from "./bookmark-card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Button } from "@/components/ui/button";
-import { ActiveFilterChips } from "@/components/dashboard/shared/active-filter-chips";
 import { Heart } from "lucide-react";
-import { useTranslation } from "@/hooks/use-translation";
-import { getActiveWorkspaceCollectionIds } from "@/lib/workspace-visibility";
+import { BookmarkCard } from "@/components/dashboard/bookmark-card";
+import { BulkActionBar } from "@/components/dashboard/bulk-actions";
+import { CONTENT_PADDING_BOTTOM, CONTENT_PADDING_TOP } from "@/components/dashboard/content/row-metrics";
+import { ActiveFilterChips } from "@/components/dashboard/shared/active-filter-chips";
+import { SelectionOrdersProvider } from "@/components/dashboard/shared/selection-orders";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { useElementWidth } from "@/hooks/use-element-width";
+import { useSelectionScope } from "@/hooks/use-selection-scope";
 import { useTagTree } from "@/hooks/use-tag-tree";
+import { useTranslation } from "@/hooks/use-translation";
+import { sortBookmarks } from "@/lib/bookmark-utils";
+import { cardGap, columnsForWidth, contentPaddingX } from "@/lib/shelf-rows";
 import { expandTagSelection } from "@/lib/tag-tree";
+import { getActiveWorkspaceCollectionIds } from "@/lib/workspace-visibility";
+import { bookmarksAsArray, useBookmarksStore } from "@/store/bookmarks-store";
+import { useContentSummaryStore } from "@/store/content-summary-store";
+import { useSettingsStore } from "@/store/settings-store";
+import { useWorkspaceStore } from "@/store/workspace-store";
 
 export function FavoritesContent() {
   const { t } = useTranslation();
@@ -27,6 +31,15 @@ export function FavoritesContent() {
   const collections = useWorkspaceStore(s => s.collections);
   const workspaces = useWorkspaceStore(s => s.workspaces);
   const activeWorkspaceId = useWorkspaceStore(s => s.activeWorkspaceId);
+
+  const showCardMeta = useSettingsStore(s => s.display.showCardMeta);
+  const setVisibleCount = useContentSummaryStore(s => s.setVisibleCount);
+
+  const scrollRef = React.useRef<HTMLDivElement>(null);
+  const scrollWidth = useElementWidth(scrollRef);
+  const paddingX = contentPaddingX(scrollWidth);
+  const columns = columnsForWidth(viewMode, Math.max(0, scrollWidth - 2 * paddingX));
+  const compact = viewMode === "grid" && !showCardMeta;
 
   const workspaceCollectionIds = React.useMemo(
     () => getActiveWorkspaceCollectionIds(activeWorkspaceId, workspaces, collections),
@@ -59,30 +72,40 @@ export function FavoritesContent() {
   const viewOrder = React.useMemo(() => favoriteBookmarks.map((bookmark) => bookmark.id), [favoriteBookmarks]);
   useSelectionScope(viewOrder);
 
+  React.useEffect(() => {
+    setVisibleCount(favoriteBookmarks.length);
+  }, [favoriteBookmarks.length, setVisibleCount]);
+  React.useEffect(() => () => setVisibleCount(null), [setVisibleCount]);
+
   return (
     <SelectionOrdersProvider viewOrder={viewOrder} onScreenOrder={viewOrder}>
-      <div className="flex-1 w-full overflow-auto">
-        <div className="p-4 md:p-6 space-y-6">
-          <div className="flex items-center gap-3 p-4 rounded-xl border bg-card">
-            <div className="size-10 rounded-lg bg-red-500/10 text-red-500 flex items-center justify-center">
-              <Heart className="size-5" />
-            </div>
-            <div>
-              <h2 className="text-lg font-semibold">{t("favoritesContent_title")}</h2>
-              <p className="text-sm text-muted-foreground">
-                {t(favoriteBookmarks.length === 1 ? "favoritesContent_count_one" : "favoritesContent_count_other", [favoriteBookmarks.length.toString()])} {t("favoritesContent_markedAsFavorite")}
-                {selectedTags.length > 0 && t("favoritesContent_filtered")}
-              </p>
-            </div>
-          </div>
-
+      <div ref={scrollRef} data-content-scroll="" className="@container/content relative w-full flex-1 overflow-auto">
+        <div
+          className="space-y-3"
+          style={{
+            paddingTop: CONTENT_PADDING_TOP,
+            paddingBottom: CONTENT_PADDING_BOTTOM,
+            paddingLeft: paddingX,
+            paddingRight: paddingX,
+          }}
+        >
           <ActiveFilterChips />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {favoriteBookmarks.map((bookmark) => (
-              <BookmarkCard key={bookmark.id} bookmark={bookmark} variant={viewMode} />
-            ))}
-          </div>
+          {favoriteBookmarks.length > 0 && (
+            <div
+              data-favorites-grid=""
+              className={viewMode === "list" ? undefined : "grid"}
+              style={
+                viewMode === "list"
+                  ? undefined
+                  : { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap: cardGap(viewMode) }
+              }
+            >
+              {favoriteBookmarks.map((bookmark) => (
+                <BookmarkCard key={bookmark.id} bookmark={bookmark} variant={viewMode} compact={compact} />
+              ))}
+            </div>
+          )}
 
           {favoriteBookmarks.length === 0 && allFavorites.length > 0 && (
             <EmptyState

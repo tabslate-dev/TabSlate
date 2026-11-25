@@ -15,6 +15,7 @@ let app: AppModules;
 let FavoritesContent: typeof import("@/components/dashboard/favorites-content").FavoritesContent;
 let BookmarksContent: typeof import("@/components/dashboard/content").BookmarksContent;
 let revealBookmark: typeof import("@/lib/reveal-bookmark").revealBookmark;
+let useContentSummaryStore: typeof import("@/store/content-summary-store").useContentSummaryStore;
 let view: RenderResult | null = null;
 const scrollOffsets: number[] = [];
 
@@ -27,6 +28,7 @@ beforeAll(async () => {
   ({ FavoritesContent } = await importFresh<typeof import("@/components/dashboard/favorites-content")>("components/dashboard/favorites-content.tsx"));
   ({ BookmarksContent } = await importFresh<typeof import("@/components/dashboard/content")>("components/dashboard/content/index.tsx"));
   ({ revealBookmark } = await importFresh<typeof import("@/lib/reveal-bookmark")>("lib/reveal-bookmark.ts"));
+  ({ useContentSummaryStore } = await import("@/store/content-summary-store"));
 });
 afterAll(async () => {
   view?.unmount();
@@ -65,8 +67,7 @@ test("Favorites shows a tag filter carried over from the library and says when i
   view = render(app, createElement(FavoritesContent));
   expect(document.querySelector('[data-bookmark-id="favorite"]')).toBeNull();
   expect(getBySelector('[aria-label="activeFilterChips_removeTag[Frontend]"]')).toBeTruthy();
-  expect(document.body.textContent).toContain("favoritesContent_count_other[0]");
-  expect(document.body.textContent).toContain("favoritesContent_filtered");
+  expect(useContentSummaryStore.getState().visibleCount).toBe(0);
   expect(document.body.textContent).toContain("favoritesContent_noMatchTitle");
   expect(document.body.textContent).not.toContain("favoritesContent_emptyTitle");
 
@@ -74,8 +75,7 @@ test("Favorites shows a tag filter carried over from the library and says when i
 
   expect(app.useBookmarksStore.getState().selectedTags).toEqual([]);
   expect(document.querySelector('[data-bookmark-id="favorite"]')).not.toBeNull();
-  expect(document.body.textContent).toContain("favoritesContent_count_one[1]");
-  expect(document.body.textContent).not.toContain("favoritesContent_filtered");
+  expect(useContentSummaryStore.getState().visibleCount).toBe(1);
   expect(document.querySelector('[aria-label="activeFilterChips_removeTag[Frontend]"]')).toBeNull();
 });
 
