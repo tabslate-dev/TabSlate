@@ -11,6 +11,7 @@ let app: AppModules;
 let BulkActionBar: typeof import("@/components/dashboard/bulk-actions").BulkActionBar;
 let SelectionOrdersProvider: typeof import("@/components/dashboard/shared/selection-orders").SelectionOrdersProvider;
 let ActionNotice: typeof import("@/components/dashboard/action-notice").ActionNotice;
+let useDragFeedbackStore: typeof import("@/store/drag-feedback-store").useDragFeedbackStore;
 let noticeDurations: typeof import("@/store/action-notice-store").ACTION_NOTICE_DURATIONS;
 let originalUndoDuration = 0;
 let useSelectionStore: typeof import("@/store/selection-store").useSelectionStore;
@@ -36,6 +37,7 @@ beforeAll(async () => {
   ({ useSelectionStore } = await import("@/store/selection-store"));
   ({ SelectionOrdersProvider } = await import("@/components/dashboard/shared/selection-orders"));
   ({ ActionNotice } = await import("@/components/dashboard/action-notice"));
+  ({ useDragFeedbackStore } = await import("@/store/drag-feedback-store"));
   ({ ACTION_NOTICE_DURATIONS: noticeDurations } = await import("@/store/action-notice-store"));
   // Archive and Delete now offer an undo; keep their notices at three seconds so the timing test stays short.
   originalUndoDuration = noticeDurations.undo;
@@ -225,6 +227,24 @@ describe("BulkActionBar", () => {
     await act(async () => { click(getBySelector("[data-notice-undo]")); });
     expect(bookmark("b")?.collectionId).toBe("projects");
     expect(app.useBookmarksStore.getState().trashedBookmarks).toEqual([]);
+  });
+
+  test("the toolbar fades out while a drag is under way and comes back after it", () => {
+    select("a");
+    const wrapper = () => getBySelector('[role="toolbar"]').parentElement;
+    expect(wrapper()?.className).not.toContain("opacity-0");
+
+    act(() => {
+      useDragFeedbackStore.getState().startDrag(["a"], "a");
+    });
+    expect(wrapper()?.className).toContain("opacity-0");
+    expect(getBySelector('[role="toolbar"]').className).not.toContain("pointer-events-auto");
+
+    act(() => {
+      useDragFeedbackStore.getState().endDrag();
+    });
+    expect(wrapper()?.className).not.toContain("opacity-0");
+    expect(getBySelector('[role="toolbar"]').className).toContain("pointer-events-auto");
   });
 
   test("the close button clears the selection", () => {

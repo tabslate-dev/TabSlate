@@ -18,6 +18,7 @@ import { useBookmarksStore } from "@/store/bookmarks-store";
 import { useSelectionStore } from "@/store/selection-store";
 import { useWorkspaceStore } from "@/store/workspace-store";
 import { useActionNoticeStore } from "@/store/action-notice-store";
+import { useDragFeedbackStore } from "@/store/drag-feedback-store";
 import { BulkTagsMenu } from "./tags-menu";
 
 /** Opening more tabs than this asks first. */
@@ -52,6 +53,7 @@ export function BulkActionBar() {
   const archiveBookmarks = useBookmarksStore((s) => s.archiveBookmarks);
   const trashBookmarks = useBookmarksStore((s) => s.trashBookmarks);
   const showNotice = useActionNoticeStore((s) => s.show);
+  const dragging = useDragFeedbackStore((s) => s.dragging);
   const openUrlsAsGroup = useTabsStore((s) => s.openUrlsAsGroup);
   const [pendingOpen, setPendingOpen] = React.useState<OpenMode | null>(null);
 
@@ -187,11 +189,20 @@ export function BulkActionBar() {
     <>
       <div className="sr-only" aria-live="polite">{countText}</div>
       {selected.length > 0 && (
-        <div className="pointer-events-none sticky bottom-0 z-20 flex justify-center px-4 pb-4">
+        <div
+          className={cn(
+            "pointer-events-none sticky bottom-0 z-20 flex justify-center px-4 pb-4 transition-opacity duration-[120ms]",
+            dragging && "opacity-0",
+          )}
+        >
           <div
             role="toolbar"
             aria-label={t("bulkActions_toolbarLabel")}
-            className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border bg-popover p-1.5 text-popover-foreground shadow-lg"
+            aria-hidden={dragging || undefined}
+            className={cn(
+              "flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border bg-popover p-1.5 text-popover-foreground shadow-lg",
+              !dragging && "pointer-events-auto",
+            )}
           >
             <span className="whitespace-nowrap px-2 text-sm font-medium">{countText}</span>
             <CollectionPicker selectedId={null} onSelect={handleMove} align="center">
