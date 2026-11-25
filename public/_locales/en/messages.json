@@ -2399,6 +2399,23 @@
   "bookmarkForm_fetchNoMetadata": {
     "message": "The page has no title, description, or cover to use."
   },
+  "actionNotice_undone": {
+    "message": "Undone"
+  },
+  "actionNotice_undoNothing": {
+    "message": "Nothing was undone: those bookmarks have changed since"
+  },
+  "actionNotice_undonePartial": {
+    "message": "Undid $1; $2 had changed since and were left as they are",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
   "actionNotice_undo": {
     "message": "Undo"
   },

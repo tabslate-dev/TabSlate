@@ -2399,6 +2399,23 @@
   "bookmarkForm_fetchNoMetadata": {
     "message": "该网页没有可用的标题、描述或封面。"
   },
+  "actionNotice_undone": {
+    "message": "已撤销"
+  },
+  "actionNotice_undoNothing": {
+    "message": "未撤销：这些书签之后已有改动"
+  },
+  "actionNotice_undonePartial": {
+    "message": "已撤销 $1 个，另有 $2 个之后已有改动，保持不变",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
   "actionNotice_undo": {
     "message": "撤销"
   },

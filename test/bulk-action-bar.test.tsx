@@ -11,6 +11,8 @@ let app: AppModules;
 let BulkActionBar: typeof import("@/components/dashboard/bulk-actions").BulkActionBar;
 let SelectionOrdersProvider: typeof import("@/components/dashboard/shared/selection-orders").SelectionOrdersProvider;
 let ActionNotice: typeof import("@/components/dashboard/action-notice").ActionNotice;
+let noticeDurations: typeof import("@/store/action-notice-store").ACTION_NOTICE_DURATIONS;
+let originalUndoDuration = 0;
 let useSelectionStore: typeof import("@/store/selection-store").useSelectionStore;
 let view: RenderResult | null = null;
 let retireMoveTargets = false;
@@ -34,10 +36,15 @@ beforeAll(async () => {
   ({ useSelectionStore } = await import("@/store/selection-store"));
   ({ SelectionOrdersProvider } = await import("@/components/dashboard/shared/selection-orders"));
   ({ ActionNotice } = await import("@/components/dashboard/action-notice"));
+  ({ ACTION_NOTICE_DURATIONS: noticeDurations } = await import("@/store/action-notice-store"));
+  // Archive and Delete now offer an undo; keep their notices at three seconds so the timing test stays short.
+  originalUndoDuration = noticeDurations.undo;
+  noticeDurations.undo = 3000;
   ({ BulkActionBar } = await importFresh<typeof import("@/components/dashboard/bulk-actions")>("components/dashboard/bulk-actions/index.tsx"));
 });
 afterAll(async () => {
   view?.unmount();
+  noticeDurations.undo = originalUndoDuration;
   replacer.restore();
   await teardownDom();
 });
@@ -191,6 +198,33 @@ describe("BulkActionBar", () => {
     select("a");
     click(getByText("bulkActions_selectAll"));
     expect(selected()).toEqual(["a", "b"]);
+  });
+
+  test("Move to can be undone from its notice", async () => {
+    select("a", "b");
+    await act(async () => { click(getByText("bulkActions_moveTo")); });
+    click(getByText("Projects"));
+    expect(bookmark("a")?.collectionId).toBe("projects");
+
+    await act(async () => { click(getBySelector("[data-notice-undo]")); });
+
+    expect(bookmark("a")?.collectionId).toBe("reading");
+    expect(getBySelector('[role="status"]').textContent).toContain("actionNotice_undone");
+    expect(document.querySelector("[data-notice-undo]")).toBeNull();
+  });
+
+  test("Archive and Delete can be undone from their notices", async () => {
+    select("a", "c");
+    click(getByText("bulkActions_archive"));
+    await act(async () => { click(getBySelector("[data-notice-undo]")); });
+    expect([...app.useBookmarksStore.getState().bookmarks.keys()].sort()).toEqual(["a", "b", "c"]);
+    expect(app.useBookmarksStore.getState().archivedBookmarks).toEqual([]);
+
+    select("b");
+    click(getByText("bulkActions_delete"));
+    await act(async () => { click(getBySelector("[data-notice-undo]")); });
+    expect(bookmark("b")?.collectionId).toBe("projects");
+    expect(app.useBookmarksStore.getState().trashedBookmarks).toEqual([]);
   });
 
   test("the close button clears the selection", () => {

@@ -11,6 +11,7 @@ import { CollectionPicker } from "@/components/dashboard/shared/collection-picke
 import { useSelectionOrders } from "@/components/dashboard/shared/selection-orders";
 import { useTranslation } from "@/hooks/use-translation";
 import type { Bookmark } from "@/lib/types";
+import { reportingUndo, undoArchive, undoMove, undoTrash } from "@/lib/undo-actions";
 import { cn } from "@/lib/utils";
 import { resolveActiveWorkspaceCollectionTarget } from "@/lib/workspace-visibility";
 import { useBookmarksStore } from "@/store/bookmarks-store";
@@ -78,6 +79,7 @@ export function BulkActionBar() {
       return;
     }
     const moving = selected.filter((bookmark) => bookmark.collectionId !== target.id);
+    const moved = moving.map((bookmark) => ({ id: bookmark.id, fromCollectionId: bookmark.collectionId }));
     updateBookmarks(moving.map((bookmark) => ({ id: bookmark.id, patch: { collectionId: target.id } })));
     clearSelection();
     showNotice({
@@ -85,6 +87,7 @@ export function BulkActionBar() {
       message: moving.length === 1
         ? t("bulkActions_movedOne", [target.name])
         : t("bulkActions_movedOther", [String(moving.length), target.name]),
+      undo: moved.length > 0 ? reportingUndo(t, () => undoMove(moved, target.id)) : undefined,
     });
   };
 
@@ -93,22 +96,26 @@ export function BulkActionBar() {
   };
 
   const handleArchive = () => {
-    archiveBookmarks(selected.map((bookmark) => bookmark.id));
+    const ids = selected.map((bookmark) => bookmark.id);
+    archiveBookmarks(ids);
     clearSelection();
     showNotice({
       tone: "success",
-      message: selected.length === 1 ? t("bulkActions_archivedOne") : t("bulkActions_archivedOther", [String(selected.length)]),
+      message: ids.length === 1 ? t("bulkActions_archivedOne") : t("bulkActions_archivedOther", [String(ids.length)]),
       link: { label: t("bulkActions_viewArchive"), to: "/archive" },
+      undo: reportingUndo(t, () => undoArchive(ids)),
     });
   };
 
   const handleDelete = () => {
-    trashBookmarks(selected.map((bookmark) => bookmark.id));
+    const origins = selected.map((bookmark) => ({ id: bookmark.id, collectionId: bookmark.collectionId }));
+    trashBookmarks(origins.map((origin) => origin.id));
     clearSelection();
     showNotice({
       tone: "success",
-      message: selected.length === 1 ? t("bulkActions_trashedOne") : t("bulkActions_trashedOther", [String(selected.length)]),
+      message: origins.length === 1 ? t("bulkActions_trashedOne") : t("bulkActions_trashedOther", [String(origins.length)]),
       link: { label: t("bulkActions_viewTrash"), to: "/trash" },
+      undo: reportingUndo(t, () => undoTrash(origins)),
     });
   };
 
