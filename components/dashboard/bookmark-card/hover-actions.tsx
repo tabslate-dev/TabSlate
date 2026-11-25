@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useTranslation } from "@/hooks/use-translation";
 import { cn } from "@/lib/utils";
+import { useDragFeedbackStore } from "@/store/drag-feedback-store";
 
 interface HoverActionsProps {
   isFavorite: boolean;
@@ -22,7 +23,9 @@ interface HoverActionsProps {
  * Favourite, copy link and the ⋯ menu, floating over a card's top-right corner
  * so they never push the title. They show on hover, on keyboard focus inside
  * the card (the card is a `group`), and while the menu is open. Touch devices
- * have no hover, so the ⋯ button alone stays visible there.
+ * have no hover, so the ⋯ button alone stays visible there. They are not
+ * rendered while a drag is under way, so they never cover a card the pointer
+ * passes over.
  */
 export function HoverActions({
   isFavorite,
@@ -35,6 +38,10 @@ export function HoverActions({
   className,
 }: HoverActionsProps) {
   const { t } = useTranslation();
+  const dragging = useDragFeedbackStore((s) => s.dragging);
+  if (dragging) {
+    return null;
+  }
   return (
     <div
       data-hover-actions=""

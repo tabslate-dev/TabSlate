@@ -29,10 +29,13 @@ export function GridCard({ bookmark, compact, isHighlighted }: GridCardProps) {
           data-bookmark-id={bookmark.id}
           data-selected={card.isSelected || undefined}
           className={cn(
-            "group relative flex cursor-pointer items-center gap-2.5 rounded-[10px] px-3 transition-shadow duration-[120ms]",
+            "group relative flex cursor-pointer items-center gap-2.5 rounded-[10px] px-3 transition-shadow duration-[120ms] motion-reduce:transition-none",
             compact ? "h-12" : "h-20",
             CARD_SURFACE_CLASSES,
-            cardStateClassName({ selected: card.isSelected, highlighted: isHighlighted }, "card"),
+            cardStateClassName(
+              { selected: card.isSelected, highlighted: isHighlighted, landed: card.landed, dragSource: card.dragSource },
+              "card",
+            ),
           )}
           onClick={card.handleCardClick}
           onMouseDown={card.handleMouseDown}

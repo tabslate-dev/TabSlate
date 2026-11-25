@@ -27,9 +27,12 @@ export function GalleryCard({ bookmark, isHighlighted }: GalleryCardProps) {
           data-bookmark-id={bookmark.id}
           data-selected={card.isSelected || undefined}
           className={cn(
-            "group relative flex cursor-pointer flex-col rounded-xl transition-shadow duration-[120ms]",
+            "group relative flex cursor-pointer flex-col rounded-xl transition-shadow duration-[120ms] motion-reduce:transition-none",
             CARD_SURFACE_CLASSES,
-            cardStateClassName({ selected: card.isSelected, highlighted: isHighlighted }, "card"),
+            cardStateClassName(
+              { selected: card.isSelected, highlighted: isHighlighted, landed: card.landed, dragSource: card.dragSource },
+              "card",
+            ),
           )}
           onClick={card.handleCardClick}
           onMouseDown={card.handleMouseDown}

@@ -8,13 +8,13 @@ import { openInNewTab, smartOpenUrl } from "@/lib/chrome/tabs";
 import { displayTagPath } from "@/lib/tag-tree";
 import type { Bookmark, Tag } from "@/lib/types";
 import { useBookmarksStore } from "@/store/bookmarks-store";
-import { useCardSelection, type CardSelection } from "./card-state";
+import { useCardDragState, useCardSelection, type CardDragState, type CardSelection } from "./card-state";
 
 const EMPTY_TAGS: readonly Tag[] = [];
 const EMPTY_PATH_MAP: ReadonlyMap<string, string> = new Map();
 const COPIED_NOTICE_MS = 1500;
 
-export interface BookmarkCardModel extends CardSelection {
+export interface BookmarkCardModel extends CardSelection, CardDragState {
   tags: readonly Tag[];
   pathByTagId: ReadonlyMap<string, string>;
   /** Tags currently used as filters. */
@@ -40,6 +40,7 @@ export function useBookmarkCard(bookmark: Bookmark): BookmarkCardModel {
   const selectedTagIds = useBookmarksStore((s) => s.selectedTags);
   const toggleTag = useBookmarksStore((s) => s.toggleTag);
   const selection = useCardSelection(bookmark.id);
+  const dragState = useCardDragState(bookmark.id);
   const { selectOnClick } = selection;
 
   const tree = useTagTree();
@@ -112,6 +113,7 @@ export function useBookmarkCard(bookmark: Bookmark): BookmarkCardModel {
 
   return {
     ...selection,
+    ...dragState,
     tags,
     pathByTagId,
     selectedTagIds,

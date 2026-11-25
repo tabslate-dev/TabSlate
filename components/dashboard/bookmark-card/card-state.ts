@@ -2,12 +2,17 @@ import * as React from "react";
 import { useSelectionOrders } from "@/components/dashboard/shared/selection-orders";
 import { isToggleSelectionClick } from "@/lib/platform";
 import { cn } from "@/lib/utils";
+import { useDragFeedbackStore } from "@/store/drag-feedback-store";
 import { useSelectionStore } from "@/store/selection-store";
 
 export interface CardVisualState {
   selected: boolean;
   /** Flashed by reveal and by the duplicate notice. */
   highlighted: boolean;
+  /** Just moved or saved here by a drop; lasts LANDED_HIGHLIGHT_MS. */
+  landed?: boolean;
+  /** Carried by the drag in progress: it stays in place, faded. */
+  dragSource?: boolean;
 }
 
 const HIGHLIGHTED_CLASSES =
@@ -15,6 +20,9 @@ const HIGHLIGHTED_CLASSES =
 const SELECTED_CARD_CLASSES =
   "bg-[color-mix(in_oklab,var(--selection)_6%,var(--card))] shadow-[0_0_0_1.5px_var(--selection)] hover:shadow-[0_0_0_1.5px_var(--selection)] dark:shadow-[0_0_0_1.5px_var(--selection)] dark:hover:shadow-[0_0_0_1.5px_var(--selection)]";
 const SELECTED_ROW_CLASSES = "bg-selection/10 hover:bg-selection/10";
+const LANDED_CARD_CLASSES =
+  "bg-[color-mix(in_oklab,var(--selection)_10%,var(--card))] shadow-[0_0_0_2px_var(--selection)] hover:shadow-[0_0_0_2px_var(--selection)] dark:shadow-[0_0_0_2px_var(--selection)] dark:hover:shadow-[0_0_0_2px_var(--selection)]";
+const LANDED_ROW_CLASSES = "bg-selection/15 hover:bg-selection/15";
 
 /** The surface of a card or gallery tile: no border, a faint outline and shadow that deepen on hover. */
 export const CARD_SURFACE_CLASSES =
@@ -28,7 +36,21 @@ export function cardStateClassName(state: CardVisualState, surface: "card" | "ro
   return cn(
     state.highlighted && HIGHLIGHTED_CLASSES,
     state.selected && (surface === "card" ? SELECTED_CARD_CLASSES : SELECTED_ROW_CLASSES),
+    state.landed && (surface === "card" ? LANDED_CARD_CLASSES : LANDED_ROW_CLASSES),
+    state.dragSource && "opacity-40",
   );
+}
+
+export interface CardDragState {
+  landed: boolean;
+  dragSource: boolean;
+}
+
+/** Whether a card just landed from a drop, and whether the drag in progress carries it. */
+export function useCardDragState(bookmarkId: string): CardDragState {
+  const landed = useDragFeedbackStore((s) => s.landedIds.has(bookmarkId));
+  const dragSource = useDragFeedbackStore((s) => s.draggedIds.has(bookmarkId));
+  return { landed, dragSource };
 }
 
 export interface CardSelection {

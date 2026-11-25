@@ -42,8 +42,11 @@ export function ListCard({ bookmark, isHighlighted }: ListCardProps) {
           data-bookmark-id={bookmark.id}
           data-selected={card.isSelected || undefined}
           className={cn(
-            "group relative flex h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-[13px] transition-colors duration-[120ms] hover:bg-foreground/5",
-            cardStateClassName({ selected: card.isSelected, highlighted: isHighlighted }, "row"),
+            "group relative flex h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-[13px] transition-colors duration-[120ms] motion-reduce:transition-none hover:bg-foreground/5",
+            cardStateClassName(
+              { selected: card.isSelected, highlighted: isHighlighted, landed: card.landed, dragSource: card.dragSource },
+              "row",
+            ),
           )}
           onClick={card.handleCardClick}
           onMouseDown={card.handleMouseDown}
