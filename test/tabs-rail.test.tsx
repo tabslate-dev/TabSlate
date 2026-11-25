@@ -1,0 +1,194 @@
+// @ts-expect-error Bun provides this test module at runtime.
+import { afterAll, beforeAll, beforeEach, expect, mock, test } from "bun:test";
+import { act, createElement } from "react";
+import type { ExtensionMessage } from "@/lib/messages";
+import type { Ad } from "@/store/ads-store";
+import { createModuleReplacer, importFresh } from "./helpers/module-replacer";
+import { click, getBySelector, getByText, installAppModules, openDropdown, render, setupDom, teardownDom, type AppModules, type RenderResult } from "./helpers/dom-environment";
+import { installQuietAdsStore } from "./helpers/virtualizer";
+
+interface FakeTab {
+  id: number;
+  windowId: number;
+  title: string;
+  url: string;
+  active: boolean;
+  favIconUrl?: string;
+}
+interface FakeWindow {
+  id: number;
+  focused: boolean;
+  tabs: FakeTab[];
+}
+
+const replacer = createModuleReplacer();
+const originalChrome = Reflect.get(globalThis, "chrome");
+const updateWindow = mock((_windowId: number, _info: object, callback: () => void) => callback());
+const updateTab = mock((_tabId: number, _info: object, callback: () => void) => callback());
+const getAllWindows = mock((_query: object, callback: (found: FakeWindow[]) => void) => callback(windows));
+let app: AppModules;
+let useAdsStore: typeof import("@/store/ads-store").useAdsStore;
+let TabsRail: typeof import("@/components/dashboard/tabs-rail").TabsRail;
+let view: RenderResult | null = null;
+let windows: FakeWindow[] = [];
+let messageListeners: Array<(message: ExtensionMessage) => void> = [];
+
+const docs: FakeTab = { id: 1, windowId: 10, title: "TanStack Virtual", url: "https://www.tanstack.com/virtual", active: false };
+const mail: FakeTab = { id: 2, windowId: 10, title: "Inbox", url: "https://mail.example.com/inbox", active: true };
+const other: FakeTab = { id: 3, windowId: 20, title: "Other window", url: "https://other.example.com/", active: true };
+const internal: FakeTab = { id: 4, windowId: 10, title: "Extensions", url: "chrome://extensions", active: false };
+
+beforeAll(async () => {
+  setupDom();
+  app = await installAppModules(replacer);
+  useAdsStore = await installQuietAdsStore(replacer);
+  Reflect.set(globalThis, "chrome", {
+    windows: { getAll: getAllWindows, update: updateWindow },
+    tabs: { update: updateTab },
+    runtime: {
+      onMessage: {
+        addListener: (listener: (message: ExtensionMessage) => void) => {
+          messageListeners.push(listener);
+        },
+        removeListener: (listener: (message: ExtensionMessage) => void) => {
+          messageListeners = messageListeners.filter((candidate) => candidate !== listener);
+        },
+      },
+    },
+  });
+  ({ TabsRail } = await importFresh<typeof import("@/components/dashboard/tabs-rail")>("components/dashboard/tabs-rail.tsx"));
+});
+afterAll(async () => {
+  view?.unmount();
+  replacer.restore();
+  Reflect.set(globalThis, "chrome", originalChrome);
+  await teardownDom();
+});
+beforeEach(() => {
+  view?.unmount();
+  view = null;
+  windows = [{ id: 10, focused: true, tabs: [docs, mail, internal] }];
+  getAllWindows.mockClear();
+  updateWindow.mockClear();
+  updateTab.mockClear();
+  act(() => {
+    app.useSettingsStore.getState().reset();
+    useAdsStore.setState({ sidebarAds: [] });
+  });
+});
+
+/** The rail reads the windows asynchronously; wait for that before asserting. */
+async function renderRail(): Promise<void> {
+  view = render(app, createElement(TabsRail));
+  await act(async () => {});
+}
+const rows = () => Array.from(document.querySelectorAll("[data-rail-tab]"));
+
+test("lists the focused window's tabs as single lines, with the count in the header", async () => {
+  await renderRail();
+
+  expect(rows().map((row) => row.getAttribute("data-rail-tab"))).toEqual(["1", "2"]);
+  expect(rows()[0]?.className).toContain("h-8");
+  expect(rows()[0]?.textContent).toBe("TanStack Virtual");
+  expect(rows()[0]?.getAttribute("title")).toContain("tanstack.com");
+  const header = getBySelector("[data-tabs-rail] header");
+  expect(header.textContent).toContain("tabsRail_title");
+  expect(header.textContent).toContain("2");
+});
+
+test("is 248px wide, hidden below lg, and divided from the content by one line", async () => {
+  await renderRail();
+  const rail = getBySelector("[data-tabs-rail]");
+  expect(rail.className).toContain("w-[248px]");
+  expect(rail.className).toContain("hidden");
+  expect(rail.className).toContain("lg:flex");
+  expect(rail.className).toContain("border-l");
+});
+
+test("marks the current tab", async () => {
+  await renderRail();
+  expect(rows()[0]?.querySelector('[aria-label="tabsRail_activeTab"]')).toBeNull();
+  expect(rows()[1]?.querySelector('[data-rail-tab-status] [aria-label="tabsRail_activeTab"]')).not.toBeNull();
+});
+
+test("a click switches to the tab, and the whole row is the drag source", async () => {
+  await renderRail();
+  expect(rows()[0]?.hasAttribute("data-drag-handle")).toBe(true);
+
+  await act(async () => {
+    click(getBySelector('[data-rail-tab="1"]'));
+  });
+
+  expect(updateWindow.mock.calls[0]?.[0]).toBe(10);
+  expect(updateWindow.mock.calls[0]?.[1]).toEqual({ focused: true });
+  expect(updateTab.mock.calls[0]?.[0]).toBe(1);
+  expect(updateTab.mock.calls[0]?.[1]).toEqual({ active: true });
+});
+
+test("with several windows a menu picks the window to list", async () => {
+  windows = [
+    { id: 10, focused: true, tabs: [docs, mail] },
+    { id: 20, focused: false, tabs: [other] },
+  ];
+  await renderRail();
+  expect(rows()).toHaveLength(2);
+
+  await act(async () => {
+    openDropdown(getByText("tabsRail_thisWindow[1]"));
+  });
+  await act(async () => {
+    click(getByText("tabsRail_window[2]"));
+  });
+
+  expect(rows().map((row) => row.getAttribute("data-rail-tab"))).toEqual(["3"]);
+});
+
+test("a single window has no window menu, and an empty one says so", async () => {
+  windows = [{ id: 10, focused: true, tabs: [internal] }];
+  await renderRail();
+  expect(document.body.textContent).not.toContain("tabsRail_thisWindow");
+  expect(document.body.textContent).toContain("tabsRail_empty");
+});
+
+test("reloads when the background reports a tab change", async () => {
+  await renderRail();
+  windows = [{ id: 10, focused: true, tabs: [mail] }];
+
+  await act(async () => {
+    for (const listener of messageListeners) {
+      listener({ type: "TABS_CHANGED" });
+    }
+  });
+
+  expect(rows().map((row) => row.getAttribute("data-rail-tab"))).toEqual(["2"]);
+});
+
+test("renders nothing and reads no windows while it is switched off", async () => {
+  act(() => app.useSettingsStore.setState({ tabsRailOpen: false }));
+  await renderRail();
+  expect(document.querySelector("[data-tabs-rail]")).toBeNull();
+  expect(getAllWindows).not.toHaveBeenCalled();
+
+  await act(async () => {
+    app.useSettingsStore.setState({ tabsRailOpen: true });
+  });
+  expect(rows()).toHaveLength(2);
+});
+
+test("keeps the ad strip above the tabs, under a translated label", async () => {
+  const ad: Ad = {
+    id: "ad",
+    title: "Sponsor",
+    description: "About the sponsor",
+    badge: "AD",
+    action: "Learn more",
+    websiteUrl: "https://ads.example.com/",
+    weight: 1,
+    gradient: "from-blue-500/20 to-cyan-500/20",
+    iconColor: "text-blue-500/80",
+  };
+  act(() => useAdsStore.setState({ sidebarAds: [ad] }));
+  await renderRail();
+  expect(document.body.textContent).toContain("tabsRail_ads");
+  expect(document.body.textContent).toContain("Sponsor");
+});
