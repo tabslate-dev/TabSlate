@@ -5,10 +5,13 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useTranslation } from "@/hooks/use-translation";
 import { openBookmarkDialog } from "@/lib/bookmark-dialog-events";
 import { linkifySegments } from "@/lib/linkify";
+import { cn } from "@/lib/utils";
 
 interface BookmarkNotesPopoverProps {
   bookmarkId: string;
   notes: string;
+  /** Extra classes for the button, e.g. a smaller size inside a card's meta line. */
+  triggerClassName?: string;
 }
 
 /**
@@ -16,7 +19,7 @@ interface BookmarkNotesPopoverProps {
  * stop at the popover, so they neither open the bookmark nor change the
  * selection; right-clicks keep the browser's menu for links.
  */
-export function BookmarkNotesPopover({ bookmarkId, notes }: BookmarkNotesPopoverProps) {
+export function BookmarkNotesPopover({ bookmarkId, notes, triggerClassName }: BookmarkNotesPopoverProps) {
   const { t } = useTranslation();
   const [open, setOpen] = React.useState(false);
   const editingRef = React.useRef(false);
@@ -47,7 +50,8 @@ export function BookmarkNotesPopover({ bookmarkId, notes }: BookmarkNotesPopover
           type="button"
           variant="ghost"
           size="icon-xs"
-          className="shrink-0"
+          className={cn("shrink-0", triggerClassName)}
+          data-no-drag=""
           aria-label={t("bookmarkNotes_show")}
           onPointerDown={handleStopPropagation}
           onClick={handleStopPropagation}
