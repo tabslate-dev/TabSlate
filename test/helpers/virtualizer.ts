@@ -29,3 +29,13 @@ export async function installQuietTabsStore(replacer: ModuleReplacer): Promise<v
   tabs.useTabsStore.setState({ loadTabs: async () => {} });
   await replacer.replace("@/store/tabs-store", tabs);
 }
+
+/** Views with a sponsored card refresh the ads when they mount; tests must never reach the ads API. */
+export async function installQuietAdsStore(
+  replacer: ModuleReplacer,
+): Promise<typeof import("@/store/ads-store").useAdsStore> {
+  const ads = await importFresh<typeof import("@/store/ads-store")>("store/ads-store.ts");
+  ads.useAdsStore.setState({ ensureFresh: () => {} });
+  await replacer.replace("@/store/ads-store", ads);
+  return ads.useAdsStore;
+}
