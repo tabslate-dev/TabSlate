@@ -1,12 +1,18 @@
 // @ts-expect-error Bun provides this test module at runtime.
 import { describe, expect, test } from "bun:test";
 import {
+  SIDEBAR_GROUPS_DROP_ID,
   contentCollectionDropId,
   isCollectionDropId,
+  isContentCollectionDropId,
   isSavedGroupDropId,
+  isSidebarNavDropId,
+  parseChromeGroupDropId,
   parseCollectionDropId,
   parseSavedGroupDropId,
+  parseSidebarNavDropId,
   savedGroupDropId,
+  sidebarNavDropId,
 } from "@/lib/drop-ids";
 
 describe("collection drop ids", () => {
@@ -47,5 +53,40 @@ describe("collection drop ids", () => {
   test("a chrome group-drop id is not mistaken for a saved group", () => {
     expect(isSavedGroupDropId("group-drop-42")).toBe(false);
     expect(isCollectionDropId("group-drop-42")).toBe(false);
+  });
+});
+
+describe("sidebar navigation drop ids", () => {
+  test("each navigation target has its own id and parses back", () => {
+    expect(sidebarNavDropId("favorites")).toBe("sidebar-nav-favorites");
+    expect(parseSidebarNavDropId(sidebarNavDropId("favorites"))).toBe("favorites");
+    expect(parseSidebarNavDropId(sidebarNavDropId("archive"))).toBe("archive");
+    expect(parseSidebarNavDropId(sidebarNavDropId("trash"))).toBe("trash");
+  });
+
+  test("only the three targets are navigation drop ids", () => {
+    expect(isSidebarNavDropId("sidebar-nav-trash")).toBe(true);
+    expect(isSidebarNavDropId("sidebar-nav-tabs")).toBe(false);
+    expect(parseSidebarNavDropId("sidebar-nav-tabs")).toBeNull();
+    expect(isSidebarNavDropId("sidebar-collection-col-1")).toBe(false);
+    expect(isCollectionDropId("sidebar-nav-trash")).toBe(false);
+  });
+});
+
+describe("other drop ids", () => {
+  test("a content id is told apart from a sidebar collection id", () => {
+    expect(isContentCollectionDropId(contentCollectionDropId("col-1", "row-0"))).toBe(true);
+    expect(isContentCollectionDropId("sidebar-collection-col-1")).toBe(false);
+  });
+
+  test("the saved-groups area has a fixed id that is not a saved group", () => {
+    expect(SIDEBAR_GROUPS_DROP_ID).toBe("sidebar-groups");
+    expect(isSavedGroupDropId(SIDEBAR_GROUPS_DROP_ID)).toBe(false);
+  });
+
+  test("a browser tab group id parses to its number", () => {
+    expect(parseChromeGroupDropId("group-drop-42")).toBe(42);
+    expect(parseChromeGroupDropId("group-drop-x")).toBeNull();
+    expect(parseChromeGroupDropId("saved-group-42")).toBeNull();
   });
 });
