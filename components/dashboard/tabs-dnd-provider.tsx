@@ -4,14 +4,17 @@ import {
   DragEndEvent,
   DragOverEvent,
   DragStartEvent,
-  pointerWithin,
-  rectIntersection,
   useSensor,
   useSensors,
   DragOverlay,
 } from "@dnd-kit/core";
-import type { CollisionDetection } from "@dnd-kit/core";
-import { SmartPointerSensor } from "@/lib/drag-sensors";
+import { pointerCollision } from "@/lib/drag-collision";
+import {
+  DashboardMouseSensor,
+  DashboardTouchSensor,
+  MOUSE_DRAG_CONSTRAINT,
+  TOUCH_DRAG_CONSTRAINT,
+} from "@/lib/drag-sensors";
 import { useTabsStore } from "@/store/tabs-store";
 import { useGroupsStore } from "@/store/groups-store";
 import { bookmarksAsArray, useBookmarksStore } from "@/store/bookmarks-store";
@@ -61,20 +64,6 @@ export function useTabsDndContext() {
   return useContext(TabsDndCtx);
 }
 
-/**
- * Drop on whatever is under the cursor.
- *
- * dnd-kit's default `rectIntersection` ranks by intersection-over-union, which
- * penalises large drop zones: a full-width Collection row loses to the much
- * smaller Collection header sitting next to it, so only headers ever won. The
- * rect pass is kept as a fallback for the moment the pointer leaves every zone
- * mid-drag.
- */
-const collisionDetection: CollisionDetection = (args) => {
-  const pointerCollisions = pointerWithin(args);
-  return pointerCollisions.length > 0 ? pointerCollisions : rectIntersection(args);
-};
-
 export function TabsDndProvider({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
   const [activeData, setActiveData] = useState<DragData | null>(null);
@@ -82,7 +71,8 @@ export function TabsDndProvider({ children }: { children: React.ReactNode }) {
   const [notification, setNotification] = useState<{ text: string; type: "duplicate" } | null>(null);
 
   const sensors = useSensors(
-    useSensor(SmartPointerSensor, { activationConstraint: { delay: 250, tolerance: 5 } })
+    useSensor(DashboardMouseSensor, { activationConstraint: MOUSE_DRAG_CONSTRAINT }),
+    useSensor(DashboardTouchSensor, { activationConstraint: TOUCH_DRAG_CONSTRAINT }),
   );
 
   const showNotification = (text: string, durationMs = 3000) => {
@@ -362,7 +352,7 @@ export function TabsDndProvider({ children }: { children: React.ReactNode }) {
     <TabsDndCtx.Provider value={contextValue}>
       <DndContext
         sensors={sensors}
-        collisionDetection={collisionDetection}
+        collisionDetection={pointerCollision}
         onDragStart={handleDragStart}
         onDragOver={handleDragOver}
         onDragEnd={handleDragEnd}

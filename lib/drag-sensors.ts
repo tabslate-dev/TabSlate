@@ -1,61 +1,74 @@
-import {
-  PointerSensor,
-} from "@dnd-kit/core";
-import type {
-  PointerActivationConstraint,
-  PointerSensorOptions,
-} from "@dnd-kit/core";
+import { MouseSensor, TouchSensor } from "@dnd-kit/core";
 
 /**
- * dnd-kit stores listeners in a plain `{ [eventName]: handler }` object,
- * so two sensors that both listen to `onPointerDown` overwrite each other.
- *
- * SmartPointerSensor solves this by combining handle + body logic into ONE
- * sensor.  When the pointer goes down on a `[data-drag-handle]` element the
- * drag activates with a tiny distance-1 constraint (virtually immediate).
- * Everywhere else it falls back to the configurable `activationConstraint`
- * passed via options (e.g. `{ delay: 250, tolerance: 5 }`). A press inside an
- * open menu (`role="menu"`) or popover (`role="dialog"`) never activates.
+ * Places a press must not start a drag from: controls marked `data-no-drag`
+ * (selection badge, card actions, tags, notes), open menus and popovers, and
+ * text fields. Menus and popovers render in portals, but React still bubbles
+ * their presses to the draggable they belong to.
  */
+const NO_DRAG_SELECTOR = [
+  "[data-no-drag]",
+  '[role="menu"]',
+  '[role="dialog"]',
+  "input",
+  "textarea",
+  "select",
+  '[contenteditable]:not([contenteditable="false"])',
+].join(", ");
 
-function isDragHandle(event: React.PointerEvent): boolean {
-  let target = event.nativeEvent.target as Element | null;
-  if (target && target.nodeType === Node.TEXT_NODE) {
-    target = target.parentElement;
+/** Whether a press on `target` may start a drag. */
+export function canStartDragFrom(target: EventTarget | null): boolean {
+  if (!(target instanceof Node)) {
+    return true;
   }
-  return !!target?.closest?.("[data-drag-handle]");
+  const element = target instanceof Element ? target : target.parentElement;
+  return element === null || element.closest(NO_DRAG_SELECTOR) === null;
 }
 
-export class SmartPointerSensor extends PointerSensor {
+/** The part of a React mouse event the mouse activator reads. */
+export interface MousePress {
+  nativeEvent: { target: EventTarget | null; button: number };
+}
+
+/** The part of a React touch event the touch activator reads. */
+export interface TouchPress {
+  nativeEvent: { target: EventTarget | null; touches: { length: number } };
+}
+
+/** A mouse drag starts once the pointer has moved this far, so a plain click still opens the card. */
+export const MOUSE_DRAG_CONSTRAINT = { distance: 5 };
+
+/** A touch drag starts after a hold; moving further than the tolerance first means the user is scrolling. */
+export const TOUCH_DRAG_CONSTRAINT = { delay: 250, tolerance: 5 };
+
+/**
+ * dnd-kit's MouseSensor for the dashboard: left button only, and never from a
+ * place `canStartDragFrom` rules out. A pen is reported as a mouse.
+ */
+export class DashboardMouseSensor extends MouseSensor {
   static activators = [
     {
-      eventName: "onPointerDown" as const,
-      handler(
-        { nativeEvent: event }: React.PointerEvent,
-        options: PointerSensorOptions
-      ) {
-        if (!event.isPrimary || event.button !== 0) {
+      eventName: "onMouseDown" as const,
+      handler: ({ nativeEvent: event }: MousePress): boolean => {
+        if (event.button !== 0) {
           return false;
         }
+        return canStartDragFrom(event.target);
+      },
+    },
+  ];
+}
 
-        const target = (event.target as Element | null);
-        const el = target?.nodeType === Node.TEXT_NODE
-          ? target.parentElement
-          : target;
-
-        // Menus and popovers render in portals, but React still bubbles their
-        // presses to the draggable they belong to; such a press never starts a drag.
-        if (el?.closest?.('[role="menu"], [role="dialog"]')) {
+/** dnd-kit's TouchSensor for the dashboard: one finger, and never from a place `canStartDragFrom` rules out. */
+export class DashboardTouchSensor extends TouchSensor {
+  static activators = [
+    {
+      eventName: "onTouchStart" as const,
+      handler: ({ nativeEvent: event }: TouchPress): boolean => {
+        if (event.touches.length > 1) {
           return false;
         }
-
-        // If the pointer landed on a drag-handle, force near-immediate
-        // activation by patching the constraint to distance: 1.
-        if (el?.closest?.("[data-drag-handle]")) {
-          options.activationConstraint = { distance: 1 };
-        }
-
-        return true;
+        return canStartDragFrom(event.target);
       },
     },
   ];

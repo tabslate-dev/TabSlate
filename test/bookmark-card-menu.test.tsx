@@ -1,7 +1,6 @@
 // @ts-expect-error Bun provides this test module at runtime.
 import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
-import { act, createElement, type PointerEvent as ReactPointerEvent } from "react";
-import type { PointerSensorOptions } from "@dnd-kit/core";
+import { act, createElement, type MouseEvent as ReactMouseEvent } from "react";
 import { OPEN_BOOKMARK_DIALOG_EVENT, readOpenBookmarkDialogRequest, type OpenBookmarkDialogRequest } from "@/lib/bookmark-dialog-events";
 import { createModuleReplacer, importFresh } from "./helpers/module-replacer";
 import {
@@ -33,7 +32,7 @@ const smartOpenUrl = mock(async () => {});
 const openInNewTab = mock(async () => {});
 let app: AppModules;
 let BookmarkCard: typeof import("@/components/dashboard/bookmark-card").BookmarkCard;
-let SmartPointerSensor: typeof import("@/lib/drag-sensors").SmartPointerSensor;
+let DashboardMouseSensor: typeof import("@/lib/drag-sensors").DashboardMouseSensor;
 let view: RenderResult | null = null;
 
 const MENU_ITEMS = [
@@ -53,7 +52,7 @@ beforeAll(async () => {
   ({ BookmarkCard } = await importFresh<typeof import("@/components/dashboard/bookmark-card")>(
     "components/dashboard/bookmark-card/index.tsx",
   ));
-  ({ SmartPointerSensor } = await import("@/lib/drag-sensors"));
+  ({ DashboardMouseSensor } = await import("@/lib/drag-sensors"));
 });
 
 afterAll(async () => {
@@ -86,6 +85,13 @@ const itemTexts = (slot: string) =>
   Array.from(document.querySelectorAll(`[data-slot="${slot}"]`)).map((item) => item.textContent?.trim());
 
 /** A primary mouse press, like the ones that start a card drag. */
+function mouseDown(target: EventTarget): void {
+  act(() => {
+    target.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0 }));
+  });
+}
+
+/** The pointer press Radix listens for to close a menu. */
 function pointerDown(target: EventTarget): void {
   act(() => {
     target.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, button: 0, isPrimary: true, pointerType: "mouse" }));
@@ -133,22 +139,22 @@ for (const variant of variants) {
     });
 
     test("the drag sensor ignores presses inside an open card menu but not presses on the card", async () => {
-      const presses: ReactPointerEvent[] = [];
+      const presses: ReactMouseEvent[] = [];
       view?.rerender(createElement(
         "div",
-        { onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => { presses.push(event); } },
+        { onMouseDown: (event: ReactMouseEvent<HTMLDivElement>) => { presses.push(event); } },
         createElement(BookmarkCard, { bookmark: article, variant }),
       ));
-      const [activator] = SmartPointerSensor.activators;
+      const [activator] = DashboardMouseSensor.activators;
       // Card menus render in portals, but React still bubbles their presses to the card's drag wrapper.
-      const activates = (target: EventTarget, options: PointerSensorOptions = {}): boolean => {
+      const activates = (target: EventTarget): boolean => {
         const before = presses.length;
-        pointerDown(target);
+        mouseDown(target);
         const press = presses[before];
         if (!press) {
           throw new Error("the press did not reach the card's parent");
         }
-        return activator.handler(press, options);
+        return activator.handler(press);
       };
 
       await act(async () => {

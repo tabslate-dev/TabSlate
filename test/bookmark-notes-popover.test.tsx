@@ -1,6 +1,6 @@
 // @ts-expect-error Bun provides this test module at runtime.
 import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
-import { act, createElement, Fragment, type PointerEvent as ReactPointerEvent } from "react";
+import { act, createElement, Fragment, type MouseEvent as ReactMouseEvent } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { createModuleReplacer, importFresh } from "./helpers/module-replacer";
 import { click, getBySelector, getByText, installAppModules, render, setupDom, teardownDom, type AppModules, type RenderResult } from "./helpers/dom-environment";
@@ -17,7 +17,7 @@ let app: AppModules;
 let BookmarkCard: typeof import("@/components/dashboard/bookmark-card").BookmarkCard;
 let BookmarkDialog: typeof import("@/components/dashboard/shared/bookmark-dialog").BookmarkDialog;
 let SelectionOrdersProvider: typeof import("@/components/dashboard/shared/selection-orders").SelectionOrdersProvider;
-let SmartPointerSensor: typeof import("@/lib/drag-sensors").SmartPointerSensor;
+let DashboardMouseSensor: typeof import("@/lib/drag-sensors").DashboardMouseSensor;
 let useSelectionStore: typeof import("@/store/selection-store").useSelectionStore;
 let view: RenderResult | null = null;
 
@@ -36,7 +36,7 @@ beforeAll(async () => {
   ({ BookmarkDialog } = await importFresh<typeof import("@/components/dashboard/shared/bookmark-dialog")>("components/dashboard/shared/bookmark-dialog.tsx"));
   ({ useSelectionStore } = await import("@/store/selection-store"));
   ({ SelectionOrdersProvider } = await import("@/components/dashboard/shared/selection-orders"));
-  ({ SmartPointerSensor } = await import("@/lib/drag-sensors"));
+  ({ DashboardMouseSensor } = await import("@/lib/drag-sensors"));
   ({ BookmarkCard } = await importFresh<typeof import("@/components/dashboard/bookmark-card")>("components/dashboard/bookmark-card/index.tsx"));
 });
 afterAll(async () => {
@@ -180,22 +180,22 @@ describe("bookmark notes on cards", () => {
 
   test("a press inside the popover never starts a card drag", async () => {
     // Card menus and popovers render in portals, but React still bubbles their presses to the card's drag wrapper.
-    const presses: ReactPointerEvent[] = [];
+    const presses: ReactMouseEvent[] = [];
     view?.unmount();
     view = render(app, createElement(
       "div",
-      { onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => { presses.push(event); } },
+      { onMouseDown: (event: ReactMouseEvent<HTMLDivElement>) => { presses.push(event); } },
       createElement(BookmarkCard, { bookmark: noted, variant: "grid" }),
     ));
     await act(async () => { click(notesButton()); });
     act(() => {
-      popover().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, button: 0, isPrimary: true, pointerType: "mouse" }));
+      popover().dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0 }));
     });
     const [press] = presses;
     if (!press) {
       throw new Error("the press did not reach the card's parent");
     }
-    const [activator] = SmartPointerSensor.activators;
-    expect(activator.handler(press, {})).toBe(false);
+    const [activator] = DashboardMouseSensor.activators;
+    expect(activator.handler(press)).toBe(false);
   });
 });
