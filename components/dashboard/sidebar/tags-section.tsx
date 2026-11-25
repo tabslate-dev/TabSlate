@@ -20,7 +20,9 @@ import { countTagUsage } from "@/lib/tag-counts";
 import { tagAncestors, type TagTree } from "@/lib/tag-tree";
 import { tagTargetError } from "@/lib/tag-mutations";
 import type { Bookmark, Tag } from "@/lib/types";
-import { TagTreeRow } from "./tag-tree-row";
+import { cn } from "@/lib/utils";
+import { orderTagsByUsage, rootTagId, tagTextClass, visibleRootTags } from "@/lib/tag-cloud";
+import { TagCloudChip } from "./tag-cloud-chip";
 import { TagDeleteDialog } from "./tag-delete-dialog";
 import { TagMergeDialog } from "./tag-merge-dialog";
 import { UnusedTagsDialog } from "./unused-tags-dialog";
@@ -62,6 +64,7 @@ export function SidebarTagsSection() {
   const [query, setQuery] = React.useState("");
   const [newTagOpen, setNewTagOpen] = React.useState(false);
   const [childParentTag, setChildParentTag] = React.useState<Tag | null>(null);
+  const [showAllTags, setShowAllTags] = React.useState(false);
 
   const bookmarks = useBookmarksStore((s) => s.bookmarks);
   const selectedTags = useBookmarksStore((s) => s.selectedTags);
@@ -164,9 +167,43 @@ export function SidebarTagsSection() {
     return matching;
   }, [trimmedQuery, tree]);
 
-  const renderTreeNodes = (parentId: string | undefined, depth: number) => {
-    const childIds = tree.childrenByParent.get(parentId) ?? [];
-    return childIds.map((id) => {
+  // Every sibling list, most used first. Keyed by parent id; top-level tags sit under `undefined`.
+  const orderedChildren = React.useMemo(() => {
+    const ordered = new Map<string | undefined, string[]>();
+    for (const [parentId, ids] of tree.childrenByParent) {
+      ordered.set(parentId, orderTagsByUsage(tree, ids, tagCounts));
+    }
+    return ordered;
+  }, [tree, tagCounts]);
+
+  const selectedRootIds = React.useMemo(
+    () => selectedTags.map((id) => rootTagId(tree, id)),
+    [selectedTags, tree],
+  );
+
+  const rootWindow = React.useMemo(
+    () =>
+      visibleRootTags(orderedChildren.get(undefined) ?? [], {
+        showAll: showAllTags || trimmedQuery !== "",
+        mustShowIds: selectedRootIds,
+      }),
+    [orderedChildren, showAllTags, trimmedQuery, selectedRootIds],
+  );
+
+  // TagCloudChip is memoized, so the callbacks it receives must keep their identity.
+  const handleShowAllTags = React.useCallback(() => setShowAllTags(true), []);
+  const handleNewChild = React.useCallback((parentTag: Tag) => setChildParentTag(parentTag), []);
+  const handleMove = React.useCallback((targetTag: Tag) => {
+    setMovingTag(targetTag);
+    setMovePending(false);
+    setMoveError(null);
+  }, []);
+  const handleMerge = React.useCallback((targetTag: Tag) => setMergingTag(targetTag), []);
+  const handleEdit = React.useCallback((targetTag: Tag) => setEditingTag(targetTag), []);
+  const handleRequestDelete = React.useCallback((targetTag: Tag) => setDeletingTag(targetTag), []);
+
+  const renderChips = (ids: readonly string[], depth: number): React.ReactNode =>
+    ids.map((id) => {
       if (matchingOrAncestorIds && !matchingOrAncestorIds.has(id)) {
         return null;
       }
@@ -174,40 +211,45 @@ export function SidebarTagsSection() {
       if (!tag) {
         return null;
       }
-      const children = tree.childrenByParent.get(id) ?? [];
-      const hasChildren = children.length > 0;
+      const childIds = orderedChildren.get(id) ?? [];
+      const hasChildren = childIds.length > 0;
       const isExpanded = expandedIds.has(id);
-      const count = tagCounts.get(id) ?? 0;
-      const selected = selectedTags.includes(id);
 
       return (
         <React.Fragment key={id}>
-          <TagTreeRow
+          <TagCloudChip
             tag={tag}
             depth={depth}
-            count={count}
-            selected={selected}
+            count={tagCounts.get(id) ?? 0}
+            selected={selectedTags.includes(id)}
             expanded={isExpanded}
             hasChildren={hasChildren}
             query={trimmedQuery}
             onSelect={toggleTag}
             onToggleExpand={toggleExpand}
-            onNewChild={(parentTag) => setChildParentTag(parentTag)}
-            onMove={(targetTag) => {
-              setMovingTag(targetTag);
-              setMovePending(false);
-              setMoveError(null);
-            }}
-            onMerge={(targetTag) => setMergingTag(targetTag)}
-            onEdit={(targetTag) => setEditingTag(targetTag)}
+            onNewChild={handleNewChild}
+            onMove={handleMove}
+            onMerge={handleMerge}
+            onEdit={handleEdit}
             onColorChange={handleColorChange}
-            onDelete={(targetTag) => setDeletingTag(targetTag)}
+            onDelete={handleRequestDelete}
           />
-          {hasChildren && isExpanded && renderTreeNodes(id, depth + 1)}
+          {hasChildren && isExpanded && (
+            <div
+              role="group"
+              aria-label={t("sidebar_childTags", [tag.name])}
+              data-tag-children={id}
+              className={cn(
+                "ml-[9px] flex basis-full flex-wrap gap-1.5 border-l-[1.5px] border-current/30 pl-[9px]",
+                tagTextClass(tag.color),
+              )}
+            >
+              {renderChips(childIds, depth + 1)}
+            </div>
+          )}
         </React.Fragment>
       );
     });
-  };
 
   return (
     <SidebarGroup className="p-0">
@@ -301,11 +343,23 @@ export function SidebarTagsSection() {
 
       {open && (
         <SidebarGroupContent>
-          <div className="flex flex-col gap-0.5 mt-2 px-1">
+          <div data-tag-cloud className="mt-2 flex flex-wrap gap-1.5 px-1">
             {tags.length === 0 ? (
               <p className="text-xs text-muted-foreground w-full py-1">{t("sidebar_noTagsYet")}</p>
             ) : (
-              renderTreeNodes(undefined, 0)
+              <>
+                {renderChips(rootWindow.visibleIds, 0)}
+                {rootWindow.hiddenCount > 0 && (
+                  <button
+                    type="button"
+                    data-tag-more
+                    onClick={handleShowAllTags}
+                    className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {t("sidebar_moreTags", [String(rootWindow.hiddenCount)])}
+                  </button>
+                )}
+              </>
             )}
           </div>
         </SidebarGroupContent>
