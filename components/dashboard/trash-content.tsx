@@ -70,6 +70,7 @@ import {
   type PurgeTargets,
 } from "@/lib/workspace-visibility";
 import { compareBookmarksTrashedFirst } from "@/lib/bookmark-utils";
+import { resolveRestoreCollectionId } from "@/lib/restore-target";
 
 export interface GroupPurgeUiOutcome {
   shouldClose: boolean;
@@ -313,24 +314,7 @@ function TrashedBookmarkCard({
       return;
     }
 
-    // 1. collectionId still points to an active collection
-    const byId = active.find(c => c.id === bookmark.collectionId);
-    if (byId) {
-      restoreFromTrash(bookmark.id, byId.id);
-      return;
-    }
-
-    // 2. Original collection name exists under a different id (e.g. re-created)
-    const srcCol = state.collections.find(c => c.id === bookmark.collectionId);
-    const byName = srcCol ? active.find(c => c.name === srcCol.name) : undefined;
-    if (byName) {
-      restoreFromTrash(bookmark.id, byName.id);
-      return;
-    }
-
-    // 3. Fall back to default collection
-    const defaultCol = active.find(c => c.isDefault);
-    restoreFromTrash(bookmark.id, defaultCol?.id ?? "");
+    restoreFromTrash(bookmark.id, resolveRestoreCollectionId(bookmark.collectionId, active, state.collections));
     setTargetUnavailable(false);
   }
 
@@ -971,19 +955,9 @@ export function TrashContent() {
       const bm = trashedBookmarks.find(b => b.id === bmId);
       if (!bm) { continue; }
 
-      let targetColId = defaultCol?.id ?? "";
-      if (selectedColIds.has(bm.collectionId)) {
-        targetColId = bm.collectionId;
-      } else {
-        const isAlreadyActive = active.find(c => c.id === bm.collectionId);
-        if (isAlreadyActive) {
-          targetColId = isAlreadyActive.id;
-        } else {
-          const srcCol = workspaceState.collections.find(c => c.id === bm.collectionId);
-          const byName = srcCol ? active.find(c => c.name === srcCol.name) : undefined;
-          if (byName) { targetColId = byName.id; }
-        }
-      }
+      const targetColId = selectedColIds.has(bm.collectionId)
+        ? bm.collectionId
+        : resolveRestoreCollectionId(bm.collectionId, active, workspaceState.collections);
       restoreFromTrash(bmId, targetColId);
     }
 

@@ -31,6 +31,12 @@ interface TrashedBookmarkRecord extends Bookmark {
   isTrashed?: number;
 }
 
+/** One bookmark to bring back from the trash, optionally into another collection than its own. */
+export interface TrashRestoreEntry {
+  id: string;
+  collectionId?: string;
+}
+
 let _tagReplacementRevision = 0;
 let _bookmarkHighlightTimer: ReturnType<typeof setTimeout> | null = null;
 let _bookmarksArrayCache: Bookmark[] | null = null;
@@ -336,6 +342,10 @@ interface BookmarksState {
   trashBookmark: (bookmarkId: string) => void;
   trashBookmarks: (ids: readonly string[]) => void;
   restoreFromTrash: (bookmarkId: string, collectionIdOverride?: string) => void;
+  /** Restores archived bookmarks in one batch; resolves to how many came back. */
+  restoreBookmarksFromArchive: (ids: readonly string[]) => Promise<number>;
+  /** Restores trashed bookmarks in one batch; resolves to how many came back. */
+  restoreBookmarksFromTrash: (entries: readonly TrashRestoreEntry[]) => Promise<number>;
   permanentlyDelete: (bookmarkId: string) => void;
   permanentlyDeleteBatch: (bookmarkIds: string[]) => void;
   mergeFromServer: (resp: SyncPullResponse) => Promise<void>;
@@ -984,6 +994,95 @@ export const useBookmarksStore = create<BookmarksState>()(
           usePlanStore.getState().restoreUsageFromTrash("bookmark");
           assertCountsInvariant(get());
         })();
+      },
+
+      restoreBookmarksFromArchive: async (ids) => {
+        const wantedIds = [...new Set(ids)];
+        if (wantedIds.length === 0) { return 0; }
+        const wanted = new Set(wantedIds);
+        // A loaded archive is read from state; otherwise only the wanted records are read from IndexedDB.
+        const found = get()._archivedLoaded
+          ? get().archivedBookmarks.filter((bookmark) => wanted.has(bookmark.id))
+          : (await idbGetMany<Bookmark>("archived-bookmarks", wantedIds))
+            .flatMap((bookmark) => (bookmark ? [migrateBookmarkForStore("archived-bookmarks", bookmark)] : []));
+
+        const state = get();
+        const restoredAt = Date.now();
+        const restored = found
+          .filter((bookmark) => !state.bookmarks.has(bookmark.id))
+          .map((bookmark) => ({ ...bookmark, updatedAt: restoredAt }));
+        if (restored.length === 0) { return 0; }
+
+        const restoredIds = new Set(restored.map((bookmark) => bookmark.id));
+        const nextBookmarks = new Map(state.bookmarks);
+        const nextCounts = { ...state.countsByCollection };
+        for (const bookmark of restored) {
+          nextBookmarks.set(bookmark.id, bookmark);
+          incrementCollectionCount(nextCounts, bookmark.collectionId);
+        }
+        set({
+          bookmarks: nextBookmarks,
+          countsByCollection: nextCounts,
+          archivedBookmarks: state._archivedLoaded
+            ? state.archivedBookmarks.filter((bookmark) => !restoredIds.has(bookmark.id))
+            : state.archivedBookmarks,
+        });
+        assertCountsInvariant(get());
+        void idbBulkWrite(restored.flatMap((bookmark) => [
+          { type: "delete" as const, store: "archived-bookmarks" as const, key: bookmark.id },
+          { type: "put" as const, store: "bookmarks" as const, value: bookmark },
+        ]));
+        syncEngine?.enqueue({ bookmarks: restored.map((bookmark) => toServerBookmark(bookmark)) });
+        return restored.length;
+      },
+
+      restoreBookmarksFromTrash: async (entries) => {
+        const targetById = new Map<string, string | undefined>();
+        for (const entry of entries) {
+          targetById.set(entry.id, entry.collectionId);
+        }
+        const wantedIds = [...targetById.keys()];
+        if (wantedIds.length === 0) { return 0; }
+        // A record marked isTrashed: 2 is a pending permanent deletion and must never come back.
+        const found = get()._trashedLoaded
+          ? get().trashedBookmarks.filter((bookmark) => targetById.has(bookmark.id))
+          : (await idbGetMany<TrashedBookmarkRecord>("trashed-bookmarks", wantedIds))
+            .flatMap((bookmark) => (bookmark && bookmark.isTrashed !== 2 ? [migrateBookmarkForStore("trashed-bookmarks", bookmark)] : []));
+
+        const state = get();
+        const restoredAt = Date.now();
+        const restored = found
+          .filter((bookmark) => !state.bookmarks.has(bookmark.id))
+          .map((bookmark): Bookmark => ({
+            ...bookmark,
+            collectionId: targetById.get(bookmark.id) ?? bookmark.collectionId,
+            deletedAt: undefined,
+            updatedAt: restoredAt,
+          }));
+        if (restored.length === 0) { return 0; }
+
+        const restoredIds = new Set(restored.map((bookmark) => bookmark.id));
+        const nextBookmarks = new Map(state.bookmarks);
+        const nextCounts = { ...state.countsByCollection };
+        for (const bookmark of restored) {
+          nextBookmarks.set(bookmark.id, bookmark);
+          incrementCollectionCount(nextCounts, bookmark.collectionId);
+        }
+        set({
+          bookmarks: nextBookmarks,
+          countsByCollection: nextCounts,
+          trashedBookmarks: state._trashedLoaded
+            ? state.trashedBookmarks.filter((bookmark) => !restoredIds.has(bookmark.id))
+            : state.trashedBookmarks,
+        });
+        assertCountsInvariant(get());
+        void idbBulkWrite(restored.flatMap((bookmark) => [
+          { type: "delete" as const, store: "trashed-bookmarks" as const, key: bookmark.id },
+          { type: "put" as const, store: "bookmarks" as const, value: bookmark },
+        ]));
+        syncEngine?.enqueue({ bookmarks: restored.map((bookmark) => toServerBookmark(bookmark)) });
+        usePlanStore.getState().restoreUsageFromTrash("bookmark", restored.length);
+        return restored.length;
       },
 
       permanentlyDelete: (bookmarkId) => {
