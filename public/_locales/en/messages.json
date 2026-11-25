@@ -555,6 +555,146 @@
   "header_addBookmark": {
     "message": "Add Bookmark"
   },
+  "toolbar_filterAll": {
+    "message": "All"
+  },
+  "toolbar_filterFavorites": {
+    "message": "Favorites"
+  },
+  "toolbar_filterWithTags": {
+    "message": "Tagged"
+  },
+  "toolbar_filterWithoutTags": {
+    "message": "Untagged"
+  },
+  "toolbar_viewCards": {
+    "message": "Cards"
+  },
+  "toolbar_viewList": {
+    "message": "List"
+  },
+  "toolbar_viewGallery": {
+    "message": "Gallery"
+  },
+  "displayOptions_label": {
+    "message": "Display options"
+  },
+  "displayOptions_previewRows": {
+    "message": "Preview per collection"
+  },
+  "displayOptions_rows": {
+    "message": "$1 rows",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "displayOptions_allRows": {
+    "message": "All"
+  },
+  "displayOptions_show": {
+    "message": "Show"
+  },
+  "displayOptions_cardMeta": {
+    "message": "Address and tags"
+  },
+  "displayOptions_quickAccess": {
+    "message": "Quick access"
+  },
+  "shelf_more": {
+    "message": "$1 more",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "shelf_showRest": {
+    "message": "Show $1 more",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "shelf_showLess": {
+    "message": "Show less"
+  },
+  "shelf_collapse": {
+    "message": "Collapse $1",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "shelf_expand": {
+    "message": "Expand $1",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "quickAccess_label": {
+    "message": "Quick access"
+  },
+  "quickAccess_removeFavorite": {
+    "message": "Remove from favorites"
+  },
+  "sponsoredCard_label": {
+    "message": "Sponsored"
+  },
+  "bookmarkCard_favorite": {
+    "message": "Add to favorites"
+  },
+  "bookmarkCard_unfavorite": {
+    "message": "Remove from favorites"
+  },
+  "bookmarkCard_copyLink": {
+    "message": "Copy link"
+  },
+  "bookmarkCard_isFavorite": {
+    "message": "Favorite"
+  },
+  "topBar_toggleTabsRail": {
+    "message": "Show or hide open tabs"
+  },
+  "topBar_github": {
+    "message": "TabSlate on GitHub"
+  },
+  "topBar_titleGroup": {
+    "message": "Tab group"
+  },
+  "tabsRail_title": {
+    "message": "Open tabs"
+  },
+  "tabsRail_empty": {
+    "message": "No open tabs"
+  },
+  "tabsRail_window": {
+    "message": "Window $1",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "tabsRail_thisWindow": {
+    "message": "Window $1 (this)",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "tabsRail_ads": {
+    "message": "Ads"
+  },
+  "tabsRail_activeTab": {
+    "message": "Current tab"
+  },
   "header_viewModes": {
     "message": "View"
   },

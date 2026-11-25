@@ -555,6 +555,146 @@
   "header_addBookmark": {
     "message": "添加书签"
   },
+  "toolbar_filterAll": {
+    "message": "全部"
+  },
+  "toolbar_filterFavorites": {
+    "message": "收藏"
+  },
+  "toolbar_filterWithTags": {
+    "message": "有标签"
+  },
+  "toolbar_filterWithoutTags": {
+    "message": "无标签"
+  },
+  "toolbar_viewCards": {
+    "message": "卡片"
+  },
+  "toolbar_viewList": {
+    "message": "列表"
+  },
+  "toolbar_viewGallery": {
+    "message": "画廊"
+  },
+  "displayOptions_label": {
+    "message": "显示选项"
+  },
+  "displayOptions_previewRows": {
+    "message": "每个收藏集预览"
+  },
+  "displayOptions_rows": {
+    "message": "$1 行",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "displayOptions_allRows": {
+    "message": "全部"
+  },
+  "displayOptions_show": {
+    "message": "显示"
+  },
+  "displayOptions_cardMeta": {
+    "message": "网址与标签"
+  },
+  "displayOptions_quickAccess": {
+    "message": "常用栏"
+  },
+  "shelf_more": {
+    "message": "还有 $1 个",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "shelf_showRest": {
+    "message": "显示其余 $1 个",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "shelf_showLess": {
+    "message": "收起"
+  },
+  "shelf_collapse": {
+    "message": "折叠 $1",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "shelf_expand": {
+    "message": "展开 $1",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "quickAccess_label": {
+    "message": "常用"
+  },
+  "quickAccess_removeFavorite": {
+    "message": "取消收藏"
+  },
+  "sponsoredCard_label": {
+    "message": "赞助"
+  },
+  "bookmarkCard_favorite": {
+    "message": "收藏"
+  },
+  "bookmarkCard_unfavorite": {
+    "message": "取消收藏"
+  },
+  "bookmarkCard_copyLink": {
+    "message": "复制链接"
+  },
+  "bookmarkCard_isFavorite": {
+    "message": "已收藏"
+  },
+  "topBar_toggleTabsRail": {
+    "message": "显示或隐藏标签页面板"
+  },
+  "topBar_github": {
+    "message": "GitHub 上的 TabSlate"
+  },
+  "topBar_titleGroup": {
+    "message": "标签页组"
+  },
+  "tabsRail_title": {
+    "message": "打开的标签页"
+  },
+  "tabsRail_empty": {
+    "message": "没有打开的标签页"
+  },
+  "tabsRail_window": {
+    "message": "窗口 $1",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "tabsRail_thisWindow": {
+    "message": "窗口 $1（当前）",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "tabsRail_ads": {
+    "message": "广告"
+  },
+  "tabsRail_activeTab": {
+    "message": "当前标签页"
+  },
   "header_viewModes": {
     "message": "视图"
   },
