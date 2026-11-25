@@ -10,12 +10,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { FaviconImage } from "@/components/ui/favicon-image";
 import { useTranslation } from "@/hooks/use-translation";
+import type { TabDragData } from "@/lib/drag-data";
 import type { ExtensionMessage } from "@/lib/messages";
 import { cn } from "@/lib/utils";
 import { useAdsStore } from "@/store/ads-store";
 import { useSettingsStore } from "@/store/settings-store";
 import { TabsAdStrip } from "./tabs-panel/tabs-ad-strip";
-import type { TabDragData } from "./tabs-dnd-provider";
 
 export interface RailTab {
   id: number;

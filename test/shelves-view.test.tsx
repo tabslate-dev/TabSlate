@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { act, createElement } from "react";
 import { MemoryRouter } from "react-router-dom";
-import type { DragData } from "@/components/dashboard/tabs-dnd-provider";
+import type { DragData } from "@/lib/drag-data";
 import { createModuleReplacer, importFresh } from "./helpers/module-replacer";
 import {
   click,

@@ -1,4 +1,3 @@
-import type { BookmarkViewMode } from "@/lib/view-preferences";
 import React, { createContext, useContext, useState } from "react";
 import {
   DndContext,
@@ -18,9 +17,8 @@ import { useGroupsStore } from "@/store/groups-store";
 import { bookmarksAsArray, useBookmarksStore } from "@/store/bookmarks-store";
 import { useWorkspaceStore } from "@/store/workspace-store";
 import { generateId } from "@/lib/id";
-import { TAB_GROUP_COLOR_KEYS, type TabGroupColor } from "@/lib/chrome/tab-groups";
+import { TAB_GROUP_COLOR_KEYS } from "@/lib/chrome/tab-groups";
 import { findDuplicateBookmark } from "@/lib/bookmark-utils";
-import type { BrowserTab } from "@/lib/chrome/tabs";
 import { TAB_GROUP_COLORS } from "@/lib/chrome/tab-groups";
 import { FaviconImage } from "@/components/ui/favicon-image";
 import { AlertCircle } from "lucide-react";
@@ -39,35 +37,7 @@ import {
   parseSavedGroupDropId,
 } from "@/lib/drop-ids";
 import { useTranslation } from "@/hooks/use-translation";
-
-export type TabDragData = {
-  type: "tab";
-  tabId: number;
-  fromGroupId: number; // -1 if ungrouped
-  title: string;
-  url: string;
-  favIconUrl: string;
-};
-
-export type TabGroupDragData = {
-  type: "tab-group";
-  groupId: number;
-  groupName: string;
-  groupColor: TabGroupColor;
-  tabs: BrowserTab[];
-};
-
-export type BookmarkDragData = {
-  type: "bookmark";
-  bookmarkId: string;
-  title: string;
-  url: string;
-  favicon: string;
-  imageUrl: string;
-  variant: BookmarkViewMode;
-};
-
-export type DragData = TabDragData | TabGroupDragData | BookmarkDragData;
+import { isDragData, type DragData } from "@/lib/drag-data";
 
 interface TabsDndContextValue {
   activeData: DragData | null;
@@ -121,7 +91,8 @@ export function TabsDndProvider({ children }: { children: React.ReactNode }) {
   };
 
   const handleDragStart = (event: DragStartEvent) => {
-    setActiveData((event.active.data.current as DragData) ?? null);
+    const data = event.active.data.current;
+    setActiveData(isDragData(data) ? data : null);
   };
 
   const handleDragOver = (event: DragOverEvent) => {
@@ -138,8 +109,8 @@ export function TabsDndProvider({ children }: { children: React.ReactNode }) {
     setOverCollectionId(null);
     const { active, over } = event;
 
-    const dragData = active.data.current as DragData | undefined;
-    if (!dragData) { return; }
+    const dragData = active.data.current;
+    if (!isDragData(dragData)) { return; }
 
     // Tab dropped on empty space → ungroup if it was in a group
     if (!over) {

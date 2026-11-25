@@ -32,7 +32,8 @@ import { ColorPicker } from "@/components/ui/color-picker";
 import { TabRow } from "@/components/dashboard/tab-row";
 import { DraggableTab } from "./draggable-tab";
 import { SaveCollectionDialog } from "./save-collection-dialog";
-import { useTabsDndContext, type TabGroupDragData } from "@/components/dashboard/tabs-dnd-provider";
+import { useTabsDndContext } from "@/components/dashboard/tabs-dnd-provider";
+import type { TabGroupDragData } from "@/lib/drag-data";
 import type { BrowserTabGroup } from "@/lib/chrome/tab-groups";
 import type { BrowserTab } from "@/lib/chrome/tabs";
 

@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useDraggable } from "@dnd-kit/core";
 import { BookmarkCard } from "@/components/dashboard/bookmark-card";
-import type { BookmarkDragData } from "@/components/dashboard/tabs-dnd-provider";
+import type { BookmarkDragData } from "@/lib/drag-data";
 import type { Bookmark } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import type { BookmarkViewMode } from "@/lib/view-preferences";

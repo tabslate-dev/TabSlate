@@ -2,7 +2,7 @@ import { useDraggable } from "@dnd-kit/core";
 import { GripVertical } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { BrowserTab } from "@/lib/chrome/tabs";
-import type { TabDragData } from "@/components/dashboard/tabs-dnd-provider";
+import type { TabDragData } from "@/lib/drag-data";
 
 interface DraggableTabProps {
   tab: BrowserTab;
