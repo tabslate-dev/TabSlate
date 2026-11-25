@@ -1,4 +1,4 @@
-import { Archive, ExternalLink, Pencil, Tag as TagIcon, Trash2 } from "lucide-react";
+import { Archive, ExternalLink, FolderInput, Pencil, Tag as TagIcon, Trash2 } from "lucide-react";
 import { useTranslation } from "@/hooks/use-translation";
 import type { MenuPrimitives } from "./menu-primitives";
 
@@ -8,6 +8,8 @@ interface BookmarkMenuItemsProps {
   onOpenNewTab: () => void;
   onEdit: () => void;
   onAddTags: () => void;
+  /** Opens the bookmark form on its collection field: moving without dragging. */
+  onMoveTo: () => void;
   onArchive: () => void;
   onDelete: () => void;
 }
@@ -18,6 +20,7 @@ export function BookmarkMenuItems({
   onOpenNewTab,
   onEdit,
   onAddTags,
+  onMoveTo,
   onArchive,
   onDelete,
 }: BookmarkMenuItemsProps) {
@@ -40,6 +43,10 @@ export function BookmarkMenuItems({
       <Item onSelect={onAddTags}>
         <TagIcon className="size-4" />
         {t("bookmarkCard_addTags")}
+      </Item>
+      <Item onSelect={onMoveTo}>
+        <FolderInput className="size-4" />
+        {t("bookmarkCard_moveTo")}
       </Item>
       <Separator />
       <Item onSelect={onArchive}>

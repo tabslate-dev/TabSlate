@@ -1,7 +1,7 @@
 /** The window event that opens the bookmark dialog mounted by WorkspaceRail. */
 export const OPEN_BOOKMARK_DIALOG_EVENT = "tabslate-open-bookmark";
 
-export type BookmarkFormFocus = "tags" | "notes";
+export type BookmarkFormFocus = "tags" | "notes" | "collection";
 
 export interface OpenBookmarkDialogRequest {
   /** The bookmark to edit; omitted to add one. */
@@ -16,7 +16,7 @@ export function openBookmarkDialog(request: OpenBookmarkDialogRequest = {}): voi
 }
 
 function isBookmarkFormFocus(value: unknown): value is BookmarkFormFocus {
-  return value === "tags" || value === "notes";
+  return value === "tags" || value === "notes" || value === "collection";
 }
 
 /** Reads a request from the event, ignoring anything malformed. */

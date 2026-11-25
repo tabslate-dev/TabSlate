@@ -18,6 +18,13 @@ import { isActiveWorkspace } from "@/lib/workspace-visibility";
 import { useBookmarksStore } from "@/store/bookmarks-store";
 import { useWorkspaceStore } from "@/store/workspace-store";
 
+/** The element each focus request puts the cursor in, inside the dialog. */
+const FOCUS_SELECTORS: Record<BookmarkFormFocus, string> = {
+  tags: '[role="combobox"]',
+  notes: 'textarea[name="notes"]',
+  collection: 'button[id$="-collection"]',
+};
+
 interface DialogRequest {
   /** Remounts the form for every request, so it always starts from that request. */
   key: number;
@@ -63,8 +70,7 @@ export function BookmarkDialog() {
     if (!request?.focus || !(event.currentTarget instanceof HTMLElement)) {
       return;
     }
-    const selector = request.focus === "tags" ? '[role="combobox"]' : 'textarea[name="notes"]';
-    const field = event.currentTarget.querySelector<HTMLInputElement | HTMLTextAreaElement>(selector);
+    const field = event.currentTarget.querySelector<HTMLElement>(FOCUS_SELECTORS[request.focus]);
     if (!field) {
       return;
     }
@@ -72,7 +78,7 @@ export function BookmarkDialog() {
     // invokes this after activating the dialog's own focus scope.
     event.preventDefault();
     field.focus();
-    if (request.focus === "notes") {
+    if (field instanceof HTMLTextAreaElement) {
       field.setSelectionRange(field.value.length, field.value.length);
     }
   }, [request?.focus]);

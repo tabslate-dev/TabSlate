@@ -403,7 +403,7 @@ describe("editing a bookmark", () => {
     expect(dialogOpen()).toBe(false);
   });
 
-  test("a focus request puts the cursor in the notes or the tags field", () => {
+  test("a focus request puts the cursor in the notes, the tags or the collection field", () => {
     open({ bookmarkId: "saved", focus: "notes" });
     const notes = field<HTMLTextAreaElement>("notes");
     expect(document.activeElement === notes).toBe(true);
@@ -412,6 +412,11 @@ describe("editing a bookmark", () => {
 
     open({ bookmarkId: "saved", focus: "tags" });
     expect(document.activeElement === tagField()).toBe(true);
+    click(getByText("settings_cancel"));
+
+    open({ bookmarkId: "saved", focus: "collection" });
+    expect(document.activeElement?.id.endsWith("-collection")).toBe(true);
+    expect(document.activeElement?.textContent).toContain("Reading");
   });
 
   test("shows when the bookmark was added and last updated", () => {

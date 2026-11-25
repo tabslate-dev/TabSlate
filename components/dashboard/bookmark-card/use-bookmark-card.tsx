@@ -75,6 +75,10 @@ export function useBookmarkCard(bookmark: Bookmark): BookmarkCardModel {
     () => openBookmarkDialog({ bookmarkId: bookmark.id, focus: "tags" }),
     [bookmark.id],
   );
+  const handleMoveTo = React.useCallback(
+    () => openBookmarkDialog({ bookmarkId: bookmark.id, focus: "collection" }),
+    [bookmark.id],
+  );
   const handleArchive = React.useCallback(() => archiveBookmark(bookmark.id), [archiveBookmark, bookmark.id]);
   const handleDelete = React.useCallback(() => trashBookmark(bookmark.id), [trashBookmark, bookmark.id]);
 
@@ -100,10 +104,11 @@ export function useBookmarkCard(bookmark: Bookmark): BookmarkCardModel {
       onOpenNewTab={handleNewTabOpen}
       onEdit={handleEdit}
       onAddTags={handleAddTags}
+      onMoveTo={handleMoveTo}
       onArchive={handleArchive}
       onDelete={handleDelete}
     />
-  ), [handleSmartOpen, handleNewTabOpen, handleEdit, handleAddTags, handleArchive, handleDelete]);
+  ), [handleSmartOpen, handleNewTabOpen, handleEdit, handleAddTags, handleMoveTo, handleArchive, handleDelete]);
 
   return {
     ...selection,

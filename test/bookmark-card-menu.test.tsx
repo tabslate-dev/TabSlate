@@ -40,6 +40,7 @@ const MENU_ITEMS = [
   "bookmarkCard_openNewTab",
   "bookmarkCard_edit",
   "bookmarkCard_addTags",
+  "bookmarkCard_moveTo",
   "bookmarkCard_archive",
   "bookmarkCard_delete",
 ];
@@ -117,7 +118,7 @@ for (const variant of variants) {
       expect(itemTexts("dropdown-menu-item")).toEqual(MENU_ITEMS);
     });
 
-    test("Edit and Add tags open the bookmark form", async () => {
+    test("Edit, Add tags and Move to open the bookmark form", async () => {
       const requests: OpenBookmarkDialogRequest[] = [];
       const handleOpenRequest = (event: Event) => {
         requests.push(readOpenBookmarkDialogRequest(event));
@@ -132,10 +133,18 @@ for (const variant of variants) {
           openDropdown(getBySelector('[aria-label="bookmarkCard_moreActions"]'));
         });
         click(getByText("bookmarkCard_addTags"));
+        await act(async () => {
+          openDropdown(getBySelector('[aria-label="bookmarkCard_moreActions"]'));
+        });
+        click(getByText("bookmarkCard_moveTo"));
       } finally {
         window.removeEventListener(OPEN_BOOKMARK_DIALOG_EVENT, handleOpenRequest);
       }
-      expect(requests).toEqual([{ bookmarkId: "b1" }, { bookmarkId: "b1", focus: "tags" }]);
+      expect(requests).toEqual([
+        { bookmarkId: "b1" },
+        { bookmarkId: "b1", focus: "tags" },
+        { bookmarkId: "b1", focus: "collection" },
+      ]);
     });
 
     test("the drag sensor ignores presses inside an open card menu but not presses on the card", async () => {
