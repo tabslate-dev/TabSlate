@@ -17,11 +17,23 @@ import { getCollectionsUnderActiveWorkspace } from "@/lib/workspace-visibility";
 interface SearchBoxProps {
   /** When provided, bookmark results are filtered to this collection. */
   collectionId?: string;
-  size?: "sm" | "lg";
   className?: string;
+  /** The keys bound to the global search; shown at the end of the field in place of the submit button. */
+  shortcut?: string;
+  /** Extra classes for the shortcut hint, e.g. to hide it in a narrow bar. */
+  shortcutClassName?: string;
 }
 
-export function SearchBox({ collectionId, size = "lg", className }: SearchBoxProps) {
+const RESULT_ROW_CLASSES =
+  "w-full flex text-left transition-all duration-200 border border-transparent cursor-pointer rounded-xl gap-2.5 px-2.5";
+const ACTIVE_ROW_CLASSES = "bg-primary/5 border-primary/10 dark:bg-primary/10 font-medium";
+const IDLE_ROW_CLASSES = "hover:bg-muted/40 hover:border-muted/30";
+const RESULT_ICON_CLASSES =
+  "size-5 rounded-md bg-background/85 shadow-xs border border-muted/40 flex items-center justify-center shrink-0";
+const SECTION_TITLE_CLASSES =
+  "px-3 py-2 text-[10px] font-bold text-muted-foreground/75 uppercase tracking-widest flex items-center gap-1.5 border-b border-muted/20 bg-muted/5 rounded-t-xl";
+
+export function SearchBox({ collectionId, className, shortcut = "", shortcutClassName }: SearchBoxProps) {
   const { t } = useTranslation();
   const [query, setQuery] = React.useState("");
   const [bookmarkResults, setBookmarkResults] = React.useState<SearchBookmark[]>([]);
@@ -158,7 +170,6 @@ export function SearchBox({ collectionId, size = "lg", className }: SearchBoxPro
 
   const isActive = (idx: number) => idx === activeIndex;
   const webIndex = filteredTabs.length + bookmarkResults.length;
-  const isLg = size === "lg";
 
   const placeholder = collectionId !== undefined
     ? t("search_placeholderCollection")
@@ -167,11 +178,8 @@ export function SearchBox({ collectionId, size = "lg", className }: SearchBoxPro
   return (
     <div ref={wrapperRef} className={cn("relative", className)}>
       <form onSubmit={handleSearch} className="relative flex items-center w-full group">
-        <div className={cn(
-          "absolute left-1 z-10 flex items-center justify-center rounded-full pointer-events-none",
-          isLg ? "size-12" : "size-8",
-        )}>
-          <Search className={cn("text-muted-foreground", isLg ? "size-5" : "size-4")} />
+        <div className="absolute left-1 z-10 flex size-8 items-center justify-center rounded-full pointer-events-none">
+          <Search className="size-4 text-muted-foreground" />
         </div>
 
         <Input
@@ -184,66 +192,60 @@ export function SearchBox({ collectionId, size = "lg", className }: SearchBoxPro
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={handleKeyDown}
           className={cn(
-            "w-full rounded-full bg-background/60 backdrop-blur-md border-muted/60 shadow-sm focus-visible:ring-1 focus-visible:ring-primary/50 transition-all",
-            isLg ? "h-14 pl-14 pr-14 text-lg" : "h-10 pl-10 pr-10 text-sm",
+            "h-9 w-full rounded-full bg-card border-muted/60 pl-10 text-sm shadow-none focus-visible:ring-1 focus-visible:ring-primary/50 transition-all",
+            shortcut ? "pr-28" : "pr-10",
           )}
         />
 
-        <Button
-          type="submit"
-          variant="ghost"
-          size="icon"
-          className={cn(
-            "absolute right-1 z-10 rounded-full text-muted-foreground hover:text-foreground focus-visible:ring-0",
-            isLg ? "size-12" : "size-8",
-          )}
-        >
-          <Search className={isLg ? "size-5" : "size-4"} />
-        </Button>
+        {shortcut ? (
+          <kbd
+            data-search-shortcut=""
+            className={cn(
+              "pointer-events-none absolute right-2.5 z-10 items-center rounded border bg-muted px-1.5 font-sans text-[10px] font-medium leading-5 text-muted-foreground",
+              shortcutClassName ?? "inline-flex",
+            )}
+          >
+            {shortcut}
+          </kbd>
+        ) : (
+          <Button
+            type="submit"
+            variant="ghost"
+            size="icon"
+            className="absolute right-1 z-10 size-7 rounded-full text-muted-foreground hover:text-foreground focus-visible:ring-0"
+          >
+            <Search className="size-4" />
+          </Button>
+        )}
       </form>
 
       {showDropdown && (
         <div
-          className={cn(
-            "absolute top-full z-50 rounded-2xl border border-muted-foreground/30 dark:border-zinc-700/80 bg-background/95 dark:bg-zinc-950/95 backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.25),0_0_30px_rgba(0,0,0,0.05)] dark:shadow-[0_30px_70px_rgba(0,0,0,0.95),0_0_35px_rgba(99,102,241,0.18),0_0_55px_rgba(168,85,247,0.12)] p-1.5 ring-1 ring-black/10 dark:ring-white/15 overflow-hidden flex flex-col",
-            isLg ? "left-4 right-4 mt-3" : "left-0 right-0 mt-2",
-          )}
+          className="absolute top-full left-0 right-0 mt-2 z-50 rounded-2xl border border-muted-foreground/30 dark:border-zinc-700/80 bg-background/95 dark:bg-zinc-950/95 backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.25),0_0_30px_rgba(0,0,0,0.05)] dark:shadow-[0_30px_70px_rgba(0,0,0,0.95),0_0_35px_rgba(99,102,241,0.18),0_0_55px_rgba(168,85,247,0.12)] p-1.5 ring-1 ring-black/10 dark:ring-white/15 overflow-hidden flex flex-col"
           onWheel={(e) => e.stopPropagation()}
         >
-          <div className={cn(
-            "overflow-y-auto w-full flex flex-col gap-1 pr-1.5 transition-all",
-            isLg ? "max-h-96" : "max-h-80",
-          )}>
+          <div className="overflow-y-auto w-full flex flex-col gap-1 pr-1.5 transition-all max-h-80">
             {filteredTabs.length > 0 && (
               <section className="flex flex-col gap-1">
-                <div className="px-3 py-2 text-[10px] font-bold text-muted-foreground/75 uppercase tracking-widest flex items-center gap-1.5 border-b border-muted/20 bg-muted/5 rounded-t-xl">
+                <div className={SECTION_TITLE_CLASSES}>
                   <Globe className="size-3 text-primary/80" />
                   {t("search_openTabs")} ({filteredTabs.length})
                 </div>
-                <div className={cn("py-1 flex flex-col gap-1", isLg ? "px-1.5" : "px-1")}>
+                <div className="py-1 flex flex-col gap-1 px-1">
                   {filteredTabs.map((tab, i) => (
                     <button
                       key={tab.id}
                       type="button"
-                      className={cn(
-                        "w-full flex items-center text-left transition-all duration-200 border border-transparent cursor-pointer rounded-xl",
-                        isLg ? "gap-3 px-3 py-2" : "gap-2.5 px-2.5 py-1.5",
-                        isActive(i)
-                          ? "bg-primary/5 border-primary/10 dark:bg-primary/10 font-medium"
-                          : "hover:bg-muted/40 hover:border-muted/30",
-                      )}
+                      className={cn(RESULT_ROW_CLASSES, "items-center py-1.5", isActive(i) ? ACTIVE_ROW_CLASSES : IDLE_ROW_CLASSES)}
                       onMouseEnter={() => setActiveIndex(i)}
                       onClick={() => handleSelect(i)}
                     >
-                      <div className={cn(
-                        "rounded-md bg-background/85 shadow-xs border border-muted/40 flex items-center justify-center shrink-0",
-                        isLg ? "size-6" : "size-5",
-                      )}>
-                        <FaviconImage src={tab.favIconUrl} className={isLg ? "size-3.5" : "size-3"} />
+                      <div className={RESULT_ICON_CLASSES}>
+                        <FaviconImage src={tab.favIconUrl} className="size-3" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className={cn("font-medium truncate text-foreground", isLg ? "text-sm" : "text-xs")}>{tab.title}</div>
-                        <div className={cn("text-muted-foreground/60 truncate mt-0.5", isLg ? "text-xs" : "text-[10px]")}>{tab.url}</div>
+                        <div className="font-medium truncate text-foreground text-xs">{tab.title}</div>
+                        <div className="text-muted-foreground/60 truncate mt-0.5 text-[10px]">{tab.url}</div>
                       </div>
                     </button>
                   ))}
@@ -253,47 +255,38 @@ export function SearchBox({ collectionId, size = "lg", className }: SearchBoxPro
 
             {bookmarkResults.length > 0 && (
               <section className="flex flex-col gap-1">
-                <div className="px-3 py-2 text-[10px] font-bold text-muted-foreground/75 uppercase tracking-widest flex items-center gap-1.5 border-b border-muted/20 bg-muted/5 rounded-t-xl">
+                <div className={SECTION_TITLE_CLASSES}>
                   <BookmarkIcon className="size-3 text-primary/80" />
                   {t("search_bookmarks")} ({bookmarkResults.length})
                 </div>
-                <div className={cn("py-1 flex flex-col gap-1", isLg ? "px-1.5" : "px-1")}>
+                <div className="py-1 flex flex-col gap-1 px-1">
                   {bookmarkResults.map((bm, i) => {
                     const flatIdx = filteredTabs.length + i;
                     return (
                       <button
                         key={bm.id}
                         type="button"
-                        className={cn(
-                          "w-full flex items-start text-left transition-all duration-200 border border-transparent cursor-pointer rounded-xl",
-                          isLg ? "gap-3 px-3 py-2" : "gap-2.5 px-2.5 py-1.5",
-                          isActive(flatIdx)
-                            ? "bg-primary/5 border-primary/10 dark:bg-primary/10 font-medium"
-                            : "hover:bg-muted/40 hover:border-muted/30",
-                        )}
+                        className={cn(RESULT_ROW_CLASSES, "items-start py-1.5", isActive(flatIdx) ? ACTIVE_ROW_CLASSES : IDLE_ROW_CLASSES)}
                         onMouseEnter={() => setActiveIndex(flatIdx)}
                         onClick={() => handleSelect(flatIdx)}
                       >
-                        <div className={cn(
-                          "rounded-md bg-background/85 shadow-xs border border-muted/40 flex items-center justify-center shrink-0 mt-0.5",
-                          isLg ? "size-6" : "size-5",
-                        )}>
+                        <div className={cn(RESULT_ICON_CLASSES, "mt-0.5")}>
                           <FaviconImage
                             src={(() => { try { return `https://www.google.com/s2/favicons?domain=${new URL(bm.url).hostname}&sz=16`; } catch { return ""; } })()}
-                            className={isLg ? "size-3.5" : "size-3"}
+                            className="size-3"
                           />
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">
-                            <span className={cn("font-medium truncate text-foreground", isLg ? "text-sm" : "text-xs")}>{bm.title}</span>
+                            <span className="font-medium truncate text-foreground text-xs">{bm.title}</span>
                             {bm.isArchived && (
-                              <span className={cn("shrink-0 flex items-center gap-0.5 px-1 py-px rounded border border-muted/50 bg-muted/30 text-muted-foreground font-semibold", isLg ? "text-[9px]" : "text-[8px]")}>
-                                <Archive className={isLg ? "size-2.5" : "size-2"} />
+                              <span className="shrink-0 flex items-center gap-0.5 px-1 py-px rounded border border-muted/50 bg-muted/30 text-muted-foreground font-semibold text-[8px]">
+                                <Archive className="size-2" />
                                 {t("search_archived")}
                               </span>
                             )}
                           </div>
-                          <div className={cn("text-muted-foreground/60 truncate mt-0.5", isLg ? "text-xs" : "text-[10px]")}>{bm.url}</div>
+                          <div className="text-muted-foreground/60 truncate mt-0.5 text-[10px]">{bm.url}</div>
                         </div>
                       </button>
                     );
@@ -305,23 +298,14 @@ export function SearchBox({ collectionId, size = "lg", className }: SearchBoxPro
             <div className="border-t border-muted/20 px-1.5 py-1.5 mt-1 bg-muted/5">
               <button
                 type="button"
-                className={cn(
-                  "w-full flex items-center text-left transition-all duration-200 border border-transparent cursor-pointer rounded-xl",
-                  isLg ? "gap-3 px-3 py-2.5" : "gap-2.5 px-2.5 py-2",
-                  isActive(webIndex)
-                    ? "bg-primary/5 border-primary/10 dark:bg-primary/10 font-medium"
-                    : "hover:bg-muted/40 hover:border-muted/30",
-                )}
+                className={cn(RESULT_ROW_CLASSES, "items-center py-2", isActive(webIndex) ? ACTIVE_ROW_CLASSES : IDLE_ROW_CLASSES)}
                 onMouseEnter={() => setActiveIndex(webIndex)}
                 onClick={() => handleSelect(webIndex)}
               >
-                <div className={cn(
-                  "rounded-md bg-background/85 shadow-xs border border-muted/40 flex items-center justify-center shrink-0",
-                  isLg ? "size-6" : "size-5",
-                )}>
-                  <Search className={cn("text-muted-foreground", isLg ? "size-3.5" : "size-3")} />
+                <div className={RESULT_ICON_CLASSES}>
+                  <Search className="size-3 text-muted-foreground" />
                 </div>
-                <span className={cn("text-foreground", isLg ? "text-sm" : "text-xs")}>
+                <span className="text-foreground text-xs">
                   {t("search_searchWeb", query)}
                 </span>
               </button>
