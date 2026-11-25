@@ -3,8 +3,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:tes
 import { act, createElement } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { createModuleReplacer, importFresh } from "./helpers/module-replacer";
-import { click, getBySelector, getByText, installAppModules, render, setupDom, teardownDom, type AppModules, type RenderResult } from "./helpers/dom-environment";
-import { installMeasuredVirtualizer, installQuietTabsStore } from "./helpers/virtualizer";
+import { click, getBySelector, installAppModules, render, setupDom, teardownDom, type AppModules, type RenderResult } from "./helpers/dom-environment";
+import { installMeasuredVirtualizer, installQuietAdsStore, installQuietTabsStore } from "./helpers/virtualizer";
 import { bookmarkMap, countsByCollection, makeBookmark, makeCollection, makeWorkspace } from "./helpers/library-fixtures";
 
 const replacer = createModuleReplacer();
@@ -26,8 +26,9 @@ beforeAll(async () => {
   app = await installAppModules(replacer);
   await installMeasuredVirtualizer(replacer);
   await installQuietTabsStore(replacer);
+  await installQuietAdsStore(replacer);
   ({ useSelectionStore } = await import("@/store/selection-store"));
-  ({ BookmarksContent } = await importFresh<typeof import("@/components/dashboard/content")>("components/dashboard/content.tsx"));
+  ({ BookmarksContent } = await importFresh<typeof import("@/components/dashboard/content")>("components/dashboard/content/index.tsx"));
 });
 afterAll(async () => {
   view?.unmount();
@@ -58,15 +59,18 @@ beforeEach(() => {
   });
   act(() => {
     useSelectionStore.getState().clear();
+    app.useSettingsStore.getState().reset();
   });
   view = render(app, createElement(MemoryRouter, null, createElement(BookmarksContent)));
 });
 
 const headerCheckbox = (name: string) => getBySelector(`[aria-label="bookmarksContent_selectCollection[${name}]"]`);
+const collapseArrow = (name: string) => getBySelector(`[aria-label="shelf_collapse[${name}]"]`);
 const selected = () => [...useSelectionStore.getState().selectedIds].sort();
 
 describe("selecting collection groups", () => {
   test("a header checkbox selects its whole group, even collapsed, and clears it again", () => {
+    click(collapseArrow("projects"));
     expect(document.querySelector('[data-bookmark-id="p1"]')).toBeNull();
 
     click(headerCheckbox("projects"));
@@ -86,7 +90,7 @@ describe("selecting collection groups", () => {
   });
 
   test("Shift+click ranges skip the bookmarks of collapsed groups", () => {
-    click(getByText("bookmarksContent_uncategorized"));
+    click(collapseArrow("projects"));
     click(getBySelector('[data-bookmark-id="r1"] [role="checkbox"]'));
     click(getBySelector('[data-bookmark-id="u1"]'), { shiftKey: true });
     expect(selected()).toEqual(["r1", "r2", "u1"]);
@@ -109,7 +113,7 @@ describe("selecting collection groups", () => {
 
   test("collapsing a group retains its selected bookmarks in the full view", () => {
     click(getBySelector('[data-bookmark-id="r1"] [role="checkbox"]'));
-    click(getByText("reading"));
+    click(collapseArrow("reading"));
     expect(document.querySelector('[data-bookmark-id="r1"]')).toBeNull();
     expect(selected()).toEqual(["r1"]);
     expect(headerCheckbox("reading").getAttribute("aria-checked")).toBe("mixed");

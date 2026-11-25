@@ -3,12 +3,12 @@ import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { act, createElement } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { createModuleReplacer, importFresh } from "./helpers/module-replacer";
-import { click, getBySelector, getByText, installAppModules, render, setupDom, teardownDom, type AppModules, type RenderResult } from "./helpers/dom-environment";
+import { click, getBySelector, getByText, installAppModules, queryByText, render, setupDom, teardownDom, type AppModules, type RenderResult } from "./helpers/dom-environment";
 import { bookmarkMap, countsByCollection, makeBookmark, makeCollection, makeTag, makeWorkspace } from "./helpers/library-fixtures";
 import { buildTagTree } from "@/lib/tag-tree";
 import { countTagUsage } from "@/lib/tag-counts";
 
-import { installMeasuredVirtualizer, installQuietTabsStore } from "./helpers/virtualizer";
+import { installMeasuredVirtualizer, installQuietAdsStore, installQuietTabsStore } from "./helpers/virtualizer";
 
 const replacer = createModuleReplacer();
 let app: AppModules;
@@ -23,8 +23,9 @@ beforeAll(async () => {
   app = await installAppModules(replacer);
   await installMeasuredVirtualizer(replacer, scrollOffsets);
   await installQuietTabsStore(replacer);
+  await installQuietAdsStore(replacer);
   ({ FavoritesContent } = await importFresh<typeof import("@/components/dashboard/favorites-content")>("components/dashboard/favorites-content.tsx"));
-  ({ BookmarksContent } = await importFresh<typeof import("@/components/dashboard/content")>("components/dashboard/content.tsx"));
+  ({ BookmarksContent } = await importFresh<typeof import("@/components/dashboard/content")>("components/dashboard/content/index.tsx"));
   ({ revealBookmark } = await importFresh<typeof import("@/lib/reveal-bookmark")>("lib/reveal-bookmark.ts"));
 });
 afterAll(async () => {
@@ -36,6 +37,7 @@ beforeEach(() => {
   view?.unmount();
   view = null;
   scrollOffsets.length = 0;
+  app.useSettingsStore.getState().reset();
   app.useWorkspaceStore.setState({ activeWorkspaceId: "home", workspaces: [makeWorkspace("home")], collections: [makeCollection("reading", "home")], tags: [makeTag("frontend", "Frontend"), makeTag("other", "Other")] });
   app.useBookmarksStore.setState({ selectedCollection: "all", selectedTags: [], filterType: "all", searchQuery: "", viewMode: "grid", sortBy: "date-newest", highlightedBookmarkId: null });
 });
@@ -95,32 +97,33 @@ test("Favorites tag chips remove one tag at a time or clear them all", () => {
   expect(document.querySelectorAll("[data-bookmark-id]").length).toBe(2);
 });
 
-test("the library shows the same chips plus its type filter, and clearing resets both", () => {
+test("the library shows the tag chips; the type filter belongs to the toolbar and survives clearing them", () => {
   const bookmarks = [makeBookmark("article", { collectionId: "reading", tags: ["frontend"] })];
   app.useBookmarksStore.setState({ bookmarks: bookmarkMap(bookmarks), countsByCollection: countsByCollection(bookmarks), selectedTags: ["frontend"], filterType: "with-tags" });
   view = render(app, createElement(MemoryRouter, null, createElement(BookmarksContent)));
-  expect(getByText("bookmarksContent_withTags")).toBeTruthy();
+  expect(queryByText("bookmarksContent_withTags")).toBeNull();
   expect(getBySelector('[aria-label="activeFilterChips_removeTag[Frontend]"]')).toBeTruthy();
 
   click(getByText("activeFilterChips_clearAll"));
 
   expect(app.useBookmarksStore.getState().selectedTags).toEqual([]);
-  expect(app.useBookmarksStore.getState().filterType).toBe("all");
+  expect(app.useBookmarksStore.getState().filterType).toBe("with-tags");
   expect(document.querySelector('[aria-label="activeFilterChips_removeTag[Frontend]"]')).toBeNull();
 });
 
-test("a saved sort keeps the new-tab hero and does not mark the list as filtered", () => {
-  const bookmarks = [makeBookmark("article", { collectionId: "reading" })];
+test("a saved sort is not a filter: the quick-access row stays above the shelves", () => {
+  const bookmarks = [makeBookmark("article", { collectionId: "reading", isFavorite: true })];
   app.useBookmarksStore.setState({ bookmarks: bookmarkMap(bookmarks), countsByCollection: countsByCollection(bookmarks), sortBy: "alpha-az" });
   view = render(app, createElement(MemoryRouter, null, createElement(BookmarksContent)));
-  expect(document.querySelector('input[placeholder="search_placeholderGlobal"]')).not.toBeNull();
-  expect(document.body.textContent).toContain("bookmarksContent_bookmarkCount_one[1]");
-  expect(document.body.textContent).not.toContain("bookmarksContent_filtered");
+  expect(document.querySelector('[data-row-type="quick_access"]')).not.toBeNull();
+  expect(document.querySelector('[data-bookmark-id="article"]')).not.toBeNull();
+  expect(document.querySelector('input[placeholder="search_placeholderGlobal"]')).toBeNull();
 });
 
-test("reveal expands a collapsed Uncategorized group before rendering and scrolling to its highlighted card", () => {
+test("reveal expands a collapsed Uncategorized shelf before rendering and scrolling to its highlighted card", () => {
   const bookmarks = [makeBookmark("uncategorized", { collectionId: "" })];
   app.useBookmarksStore.setState({ bookmarks: bookmarkMap(bookmarks), countsByCollection: countsByCollection(bookmarks) });
+  app.useSettingsStore.setState({ collapsedCollectionIds: ["uncategorized"] });
   view = render(app, createElement(MemoryRouter, null, createElement(BookmarksContent)));
   expect(document.body.textContent).toContain("bookmarksContent_uncategorized");
   expect(document.querySelector('[data-bookmark-id="uncategorized"]')).toBeNull();
@@ -129,6 +132,7 @@ test("reveal expands a collapsed Uncategorized group before rendering and scroll
   const card = getBySelector('[data-bookmark-id="uncategorized"]');
   expect(card.className).toContain("ring-2");
   expect(scrollOffsets.length).toBeGreaterThan(0);
+  expect(app.useSettingsStore.getState().collapsedCollectionIds).toEqual([]);
 });
 
 test("Favorites lists favorites in the current sort order", () => {

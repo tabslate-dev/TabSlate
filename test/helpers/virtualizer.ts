@@ -1,8 +1,12 @@
 import { importFresh, type ModuleReplacer } from "./module-replacer";
 
+const MEASURED_ROW_HEIGHT = 40;
+
 /**
  * happy-dom has no layout, so @tanstack/react-virtual would render no rows.
- * This makes every scroll element measure 1200×2000 and records scroll requests.
+ * This makes every scroll element measure 1200×2000 and every row 40px, and
+ * records scroll requests. Rows need a height: rows that all measure 0 share
+ * one offset, and a long list then skips its first rows.
  */
 export async function installMeasuredVirtualizer(replacer: ModuleReplacer, scrollOffsets: number[] = []): Promise<void> {
   const virtual = await import("@tanstack/react-virtual");
@@ -12,6 +16,7 @@ export async function installMeasuredVirtualizer(replacer: ModuleReplacer, scrol
     useVirtualizer: (options: Parameters<typeof virtual.useVirtualizer>[0]) => useRealVirtualizer({
       ...options,
       initialRect: { width: 1200, height: 2000 },
+      measureElement: () => MEASURED_ROW_HEIGHT,
       observeElementRect: (_instance, callback) => {
         callback({ width: 1200, height: 2000 });
         return () => {};
