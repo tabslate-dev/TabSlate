@@ -33,6 +33,7 @@ import { getActiveWorkspaceCollectionIds, getActiveWorkspaceCollections } from "
 import { useAdsStore } from "@/store/ads-store";
 import { bookmarksAsArray, useBookmarksStore } from "@/store/bookmarks-store";
 import { useContentSummaryStore } from "@/store/content-summary-store";
+import { useDragFeedbackStore } from "@/store/drag-feedback-store";
 import { useSettingsStore } from "@/store/settings-store";
 import { useWorkspaceStore } from "@/store/workspace-store";
 import { DraggableBookmarkCard } from "./draggable-bookmark-card";
@@ -51,7 +52,7 @@ import { ShelfHeader } from "./shelf-header";
 import { ShelfHighlight } from "./shelf-highlight";
 
 const NO_SHELVES: ReadonlySet<string> = new Set<string>();
-/** Plan 3 pins the dragged card's row here; nothing is pinned yet. */
+/** No row is pinned while no card is being dragged. */
 const NO_PINNED_ROWS: readonly number[] = [];
 /** The highlight reaches this far into the list's side padding. */
 const BAND_SIDE_OUTSET = 10;
@@ -109,18 +110,21 @@ interface ShowAllButtonProps {
   collectionId: string;
   label: string;
   className: string;
+  /** A dropped bookmark landed beyond the preview, behind this button. */
+  flash: boolean;
   onShowAll: (collectionId: string) => void;
 }
 
 /** "N more" at the end of a card shelf, or "Show N more" under a list or gallery shelf. */
-function ShowAllButton({ collectionId, label, className, onShowAll }: ShowAllButtonProps) {
+function ShowAllButton({ collectionId, label, className, flash, onShowAll }: ShowAllButtonProps) {
   return (
     <button
       type="button"
       data-shelf-more={collectionId}
       onClick={() => onShowAll(collectionId)}
       className={cn(
-        "text-[13px] text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "text-[13px] text-muted-foreground transition-colors duration-[120ms] motion-reduce:transition-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        flash && "text-selection",
         className,
       )}
     >
@@ -154,6 +158,10 @@ export function BookmarksContent() {
   const collapsedCollectionIds = useSettingsStore((s) => s.collapsedCollectionIds);
   const toggleCollectionCollapsed = useSettingsStore((s) => s.toggleCollectionCollapsed);
   const pruneCollapsedCollections = useSettingsStore((s) => s.pruneCollapsedCollections);
+
+  const dragSourceId = useDragFeedbackStore((s) => s.sourceId);
+  const landedIds = useDragFeedbackStore((s) => s.landedIds);
+  const landedCollectionId = useDragFeedbackStore((s) => s.landedCollectionId);
 
   const hasHomepageAds = useAdsStore((s) => s.homepageAds.length > 0);
   const ensureAdsFresh = useAdsStore((s) => s.ensureFresh);
@@ -273,11 +281,24 @@ export function BookmarksContent() {
     (index: number) => rowKey(rows[index], index, variantKey),
     [rows, variantKey],
   );
-  // A new extractor whenever the headers move, so the list recomputes which rows it renders.
+  // The dragged card stays mounted however far the list scrolls: dnd-kit needs its node until the drop.
+  const pinnedRows = React.useMemo(() => {
+    const index = dragSourceId === null ? -1 : findBookmarkRowIndex(rows, dragSourceId);
+    return index === -1 ? NO_PINNED_ROWS : [index];
+  }, [dragSourceId, rows]);
+  // A new extractor whenever the headers move or the pinned row changes, so the list recomputes which rows it renders.
   const rangeExtractor = React.useMemo(
-    () => createRangeExtractor(() => model.headerIndexes, () => NO_PINNED_ROWS),
-    [model.headerIndexes],
+    () => createRangeExtractor(() => model.headerIndexes, () => pinnedRows),
+    [model.headerIndexes, pinnedRows],
   );
+  // A drop that lands where it cannot be seen (a collapsed shelf, beyond a preview) flashes that shelf's count.
+  const flashShelfId = React.useMemo(() => {
+    if (landedCollectionId === null) {
+      return null;
+    }
+    const onScreen = new Set(onScreenOrder);
+    return [...landedIds].some((id) => !onScreen.has(id)) ? landedCollectionId : null;
+  }, [landedIds, landedCollectionId, onScreenOrder]);
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
@@ -380,6 +401,7 @@ export function BookmarksContent() {
         <ShelfHeader
           row={row}
           collection={collectionsById.get(row.collectionId)}
+          countFlash={row.collectionId === flashShelfId}
           onToggleCollapsed={toggleCollectionCollapsed}
           onShowLess={handleShowLess}
         />
@@ -410,6 +432,7 @@ export function BookmarksContent() {
                 "flex items-center justify-center rounded-[10px] border border-dashed border-foreground/15 hover:border-foreground/30",
                 compact ? "h-12" : "h-20",
               )}
+              flash={row.collectionId === flashShelfId}
               onShowAll={handleShowAll}
             />
           )}
@@ -423,6 +446,7 @@ export function BookmarksContent() {
             collectionId={row.collectionId}
             label={t("shelf_showRest", [row.moreCount.toString()])}
             className="h-8 rounded-md px-2 hover:bg-foreground/5"
+            flash={row.collectionId === flashShelfId}
             onShowAll={handleShowAll}
           />
         </DroppableBand>

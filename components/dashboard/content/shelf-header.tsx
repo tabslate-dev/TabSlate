@@ -58,6 +58,8 @@ interface ShelfHeaderProps {
   row: ShelfHeaderRow;
   /** The collection behind the shelf; undefined for the uncategorized shelf, which has no menu. */
   collection: Collection | undefined;
+  /** A dropped bookmark landed in this shelf where it cannot be seen: the count lights up for a moment. */
+  countFlash?: boolean;
   onToggleCollapsed: (collectionId: string) => void;
   onShowLess: (collectionId: string) => void;
 }
@@ -69,6 +71,7 @@ interface ShelfHeaderProps {
 export const ShelfHeader = React.memo(function ShelfHeader({
   row,
   collection,
+  countFlash = false,
   onToggleCollapsed,
   onShowLess,
 }: ShelfHeaderProps) {
@@ -105,7 +108,15 @@ export const ShelfHeader = React.memo(function ShelfHeader({
       </button>
       <CollectionIcon icon={row.icon} className="text-muted-foreground" />
       <h2 className="min-w-0 truncate text-[13px] font-semibold">{row.name}</h2>
-      <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{row.count}</span>
+      <span
+        data-shelf-count=""
+        className={cn(
+          "shrink-0 text-xs tabular-nums transition-colors duration-[120ms] motion-reduce:transition-none",
+          countFlash ? "font-semibold text-selection" : "text-muted-foreground",
+        )}
+      >
+        {row.count}
+      </span>
       <div className="ml-auto flex shrink-0 items-center gap-2">
         {row.expanded && !row.collapsed && (
           <button

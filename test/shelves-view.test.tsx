@@ -29,6 +29,7 @@ let app: AppModules;
 let BookmarksContent: typeof import("@/components/dashboard/content").BookmarksContent;
 let useSelectionStore: typeof import("@/store/selection-store").useSelectionStore;
 let useContentSummaryStore: typeof import("@/store/content-summary-store").useContentSummaryStore;
+let useDragFeedbackStore: typeof import("@/store/drag-feedback-store").useDragFeedbackStore;
 let view: RenderResult | null = null;
 /** 700px of scroll width: 16px of padding, three card columns, two gallery columns. */
 let scrollWidth = 700;
@@ -57,6 +58,7 @@ beforeAll(async () => {
   await replacer.replace("@/components/dashboard/tabs-dnd-provider", { ...realDnd, useTabsDndContext: () => dnd });
   ({ useSelectionStore } = await import("@/store/selection-store"));
   ({ useContentSummaryStore } = await import("@/store/content-summary-store"));
+  ({ useDragFeedbackStore } = await import("@/store/drag-feedback-store"));
   ({ BookmarksContent } = await importFresh<typeof import("@/components/dashboard/content")>("components/dashboard/content/index.tsx"));
 });
 afterAll(async () => {
@@ -93,6 +95,8 @@ beforeEach(() => {
   act(() => {
     useSelectionStore.getState().clear();
     app.useSettingsStore.getState().reset();
+    useDragFeedbackStore.getState().endDrag();
+    useDragFeedbackStore.getState().markLanded([], null);
   });
 });
 
@@ -332,5 +336,51 @@ describe("selection, reveal and drops", () => {
     renderContent();
     const tinted = Array.from(document.querySelectorAll("[data-row-type] *")).filter((element) => element.className.toString().includes("bg-primary/5"));
     expect(tinted).toEqual([]);
+  });
+});
+
+describe("drag feedback in the shelves", () => {
+  test("the row of the card being dragged stays rendered when the list would leave it out", () => {
+    const many = Array.from({ length: 120 }, (_, index) => makeBookmark(`x${String(index).padStart(3, "0")}`, { collectionId: "work" }));
+    app.useBookmarksStore.setState({
+      bookmarks: bookmarkMap(many),
+      countsByCollection: countsByCollection(many),
+      selectedCollection: "work",
+      viewMode: "list",
+    });
+    renderContent();
+    expect(document.querySelector('[data-bookmark-id="x110"]')).toBeNull();
+
+    act(() => {
+      useDragFeedbackStore.getState().startDrag(["x110"], "x110");
+    });
+    expect(document.querySelector('[data-bookmark-id="x110"]')).not.toBeNull();
+
+    act(() => {
+      useDragFeedbackStore.getState().endDrag();
+    });
+    expect(document.querySelector('[data-bookmark-id="x110"]')).toBeNull();
+  });
+
+  test("a bookmark that lands beyond the preview lights up its shelf's count and the rest", () => {
+    renderContent();
+    const count = () => getBySelector('[data-shelf-header="work"] [data-shelf-count]');
+    const more = () => getBySelector('[data-shelf-more="work"]');
+    expect(count().className).not.toContain("text-selection");
+
+    act(() => {
+      useDragFeedbackStore.getState().markLanded(["w8"], "work");
+    });
+    expect(count().className).toContain("text-selection");
+    expect(more().className).toContain("text-selection");
+    // Under reduced motion the flash comes and goes without a transition.
+    expect(count().className).toContain("motion-reduce:transition-none");
+    expect(more().className).toContain("motion-reduce:transition-none");
+
+    act(() => {
+      useDragFeedbackStore.getState().markLanded(["w1"], "work");
+    });
+    expect(count().className).not.toContain("text-selection");
+    expect(more().className).not.toContain("text-selection");
   });
 });
