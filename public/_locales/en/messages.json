@@ -2399,6 +2399,12 @@
   "bookmarkForm_fetchNoMetadata": {
     "message": "The page has no title, description, or cover to use."
   },
+  "tabsRail_saved": {
+    "message": "Already a bookmark"
+  },
+  "tabsRail_dragHint": {
+    "message": "Drag to a collection to save"
+  },
   "dragLabel_cancel": {
     "message": "Release to cancel"
   },

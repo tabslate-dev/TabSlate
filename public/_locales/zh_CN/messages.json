@@ -2399,6 +2399,12 @@
   "bookmarkForm_fetchNoMetadata": {
     "message": "该网页没有可用的标题、描述或封面。"
   },
+  "tabsRail_saved": {
+    "message": "已在书签中"
+  },
+  "tabsRail_dragHint": {
+    "message": "拖到收藏集即可保存"
+  },
   "dragLabel_cancel": {
     "message": "松开取消"
   },

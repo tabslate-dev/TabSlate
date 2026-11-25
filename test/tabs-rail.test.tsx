@@ -5,6 +5,7 @@ import type { ExtensionMessage } from "@/lib/messages";
 import type { Ad } from "@/store/ads-store";
 import { createModuleReplacer, importFresh } from "./helpers/module-replacer";
 import { click, getBySelector, getByText, installAppModules, openDropdown, render, setupDom, teardownDom, type AppModules, type RenderResult } from "./helpers/dom-environment";
+import { bookmarkMap, makeBookmark, makeCollection, makeWorkspace } from "./helpers/library-fixtures";
 import { installQuietAdsStore } from "./helpers/virtualizer";
 
 interface FakeTab {
@@ -74,6 +75,12 @@ beforeEach(() => {
   act(() => {
     app.useSettingsStore.getState().reset();
     useAdsStore.setState({ sidebarAds: [] });
+    app.useBookmarksStore.setState({ bookmarks: new Map() });
+    app.useWorkspaceStore.setState({
+      activeWorkspaceId: "home",
+      workspaces: [makeWorkspace("home"), makeWorkspace("work")],
+      collections: [makeCollection("reading", "home", { isDefault: true }), makeCollection("elsewhere", "work")],
+    });
   });
 });
 
@@ -191,4 +198,35 @@ test("keeps the ad strip above the tabs, under a translated label", async () => 
   await renderRail();
   expect(document.body.textContent).toContain("tabsRail_ads");
   expect(document.body.textContent).toContain("Sponsor");
+});
+
+test("a tab already saved as a bookmark here shows a check in place of the current-tab dot", async () => {
+  app.useBookmarksStore.setState({
+    bookmarks: bookmarkMap([
+      makeBookmark("saved-mail", { collectionId: "reading", url: "https://mail.example.com/inbox" }),
+      makeBookmark("saved-elsewhere", { collectionId: "elsewhere", url: "https://www.tanstack.com/virtual" }),
+    ]),
+  });
+  await renderRail();
+  const status = (row: Element | undefined) => row?.querySelector("[data-rail-tab-status]");
+  expect(status(rows()[1])?.querySelector('[aria-label="tabsRail_saved"]')).not.toBeNull();
+  expect(status(rows()[1])?.querySelector('[aria-label="tabsRail_activeTab"]')).toBeNull();
+  // A bookmark in another workspace does not make a tab saved.
+  expect(status(rows()[0])?.querySelector('[aria-label="tabsRail_saved"]')).toBeNull();
+});
+
+test("the check follows the bookmarks: it goes when the bookmark goes", async () => {
+  app.useBookmarksStore.setState({
+    bookmarks: bookmarkMap([makeBookmark("saved-docs", { collectionId: "", url: "https://www.tanstack.com/virtual" })]),
+  });
+  await renderRail();
+  expect(rows()[0]?.querySelector('[aria-label="tabsRail_saved"]')).not.toBeNull();
+
+  act(() => app.useBookmarksStore.setState({ bookmarks: new Map() }));
+  expect(rows()[0]?.querySelector('[aria-label="tabsRail_saved"]')).toBeNull();
+});
+
+test("says at the bottom that tabs can be dragged to a collection", async () => {
+  await renderRail();
+  expect(getBySelector("[data-rail-hint]").textContent).toBe("tabsRail_dragHint");
 });

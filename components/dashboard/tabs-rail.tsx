@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useDraggable } from "@dnd-kit/core";
-import { ChevronDown, Globe, Loader2 } from "lucide-react";
+import { Check, ChevronDown, Globe, GripVertical, Loader2 } from "lucide-react";
 import { coverHost } from "@/components/dashboard/bookmark-cover";
 import {
   DropdownMenu,
@@ -10,11 +10,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { FaviconImage } from "@/components/ui/favicon-image";
 import { useTranslation } from "@/hooks/use-translation";
+import { getNormalizedUrlSet, normalizeUrl } from "@/lib/bookmark-utils";
 import type { TabDragData } from "@/lib/drag-data";
 import type { ExtensionMessage } from "@/lib/messages";
 import { cn } from "@/lib/utils";
+import { getActiveWorkspaceCollectionIds } from "@/lib/workspace-visibility";
 import { useAdsStore } from "@/store/ads-store";
+import { useBookmarksStore } from "@/store/bookmarks-store";
 import { useSettingsStore } from "@/store/settings-store";
+import { useWorkspaceStore } from "@/store/workspace-store";
 import { TabsAdStrip } from "./tabs-panel/tabs-ad-strip";
 
 export interface RailTab {
@@ -34,11 +38,17 @@ interface RailWindow {
 
 interface RailTabRowProps {
   tab: RailTab;
+  /** A visible bookmark of this workspace has the same address (strict rule). */
+  saved: boolean;
   onFocus: (tab: RailTab) => void;
 }
 
-/** One open tab: a 32px line that switches to the tab on click and can be dragged to a collection. */
-export const RailTabRow = React.memo(function RailTabRow({ tab, onFocus }: RailTabRowProps) {
+/**
+ * One open tab: a 32px line that switches to the tab on click and can be
+ * dragged to a collection. A tab already saved as a bookmark shows a check,
+ * which takes the place of the current-tab dot.
+ */
+export const RailTabRow = React.memo(function RailTabRow({ tab, saved, onFocus }: RailTabRowProps) {
   const { t } = useTranslation();
   const dragData = React.useMemo<TabDragData>(() => ({
     type: "tab",
@@ -73,8 +83,12 @@ export const RailTabRow = React.memo(function RailTabRow({ tab, onFocus }: RailT
       <FaviconImage src={tab.favIconUrl} className="size-4 shrink-0 rounded-sm" />
       <span className="min-w-0 flex-1 truncate text-[13px]">{tab.title}</span>
       <span data-rail-tab-status="" className="flex shrink-0 items-center">
-        {tab.active && (
-          <span role="img" aria-label={t("tabsRail_activeTab")} className="size-2 rounded-full bg-green-500" />
+        {saved ? (
+          <span role="img" aria-label={t("tabsRail_saved")} className="flex">
+            <Check className="size-3.5 text-selection" aria-hidden="true" />
+          </span>
+        ) : (
+          tab.active && <span role="img" aria-label={t("tabsRail_activeTab")} className="size-2 rounded-full bg-green-500" />
         )}
       </span>
     </button>
@@ -136,6 +150,18 @@ function TabsRailPanel() {
   const [selectedWindowId, setSelectedWindowId] = React.useState<number | null>(null);
   const [loading, setLoading] = React.useState(true);
   const hasAds = useAdsStore((s) => s.sidebarAds.length > 0);
+  const bookmarks = useBookmarksStore((s) => s.bookmarks);
+  const collections = useWorkspaceStore((s) => s.collections);
+  const workspaces = useWorkspaceStore((s) => s.workspaces);
+  const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
+
+  /** Addresses of the bookmarks a dropped tab would duplicate: the strict rule, active and visible bookmarks only. */
+  const savedUrls = React.useMemo(() => {
+    const visibleCollectionIds = getActiveWorkspaceCollectionIds(activeWorkspaceId, workspaces, collections);
+    return getNormalizedUrlSet(
+      [...bookmarks.values()].filter((bookmark) => bookmark.collectionId === "" || visibleCollectionIds.has(bookmark.collectionId)),
+    );
+  }, [bookmarks, collections, workspaces, activeWorkspaceId]);
 
   React.useEffect(() => {
     let mounted = true;
@@ -225,9 +251,14 @@ function TabsRailPanel() {
           <p className="px-3 py-8 text-center text-xs text-muted-foreground">{t("tabsRail_empty")}</p>
         )}
         {!loading && tabs.map((tab) => (
-          <RailTabRow key={tab.id} tab={tab} onFocus={handleFocus} />
+          <RailTabRow key={tab.id} tab={tab} saved={savedUrls.has(normalizeUrl(tab.url))} onFocus={handleFocus} />
         ))}
       </div>
+
+      <footer data-rail-hint="" className="flex shrink-0 items-center gap-2 border-t px-4 py-2.5 text-xs text-muted-foreground">
+        <GripVertical className="size-3.5" aria-hidden="true" />
+        {t("tabsRail_dragHint")}
+      </footer>
     </aside>
   );
 }
