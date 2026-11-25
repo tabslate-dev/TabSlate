@@ -295,7 +295,6 @@ const DraggableBookmarkCard = React.memo(function DraggableBookmarkCard({ bookma
           bookmark={bookmark}
           variant={variant}
           isHighlighted={isHighlighted}
-          dragHandleProps={{ "data-drag-handle": true }}
         />
       </div>
       {isDragging && (

@@ -51,7 +51,7 @@ beforeAll(async () => {
   const realTabs = await importFresh<typeof import("@/lib/chrome/tabs")>("lib/chrome/tabs.ts");
   await replacer.replace("@/lib/chrome/tabs", { ...realTabs, smartOpenUrl, openInNewTab });
   ({ BookmarkCard } = await importFresh<typeof import("@/components/dashboard/bookmark-card")>(
-    "components/dashboard/bookmark-card.tsx",
+    "components/dashboard/bookmark-card/index.tsx",
   ));
   ({ SmartPointerSensor } = await import("@/lib/drag-sensors"));
 });
@@ -137,7 +137,7 @@ for (const variant of variants) {
       view?.rerender(createElement(
         "div",
         { onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => { presses.push(event); } },
-        createElement(BookmarkCard, { bookmark: article, variant, dragHandleProps: { "data-drag-handle": true } }),
+        createElement(BookmarkCard, { bookmark: article, variant }),
       ));
       const [activator] = SmartPointerSensor.activators;
       // Card menus render in portals, but React still bubbles their presses to the card's drag wrapper.
@@ -170,9 +170,7 @@ for (const variant of variants) {
       pressKey(getByText("bookmarkCard_delete"), "Escape");
 
       expect(activates(getBySelector('[data-bookmark-id="b1"] h3'))).toBe(true);
-      const handleOptions: PointerSensorOptions = { activationConstraint: { delay: 250, tolerance: 5 } };
-      expect(activates(getBySelector("[data-drag-handle]"), handleOptions)).toBe(true);
-      expect(handleOptions.activationConstraint).toEqual({ distance: 1 });
+      expect(document.querySelector("[data-drag-handle]")).toBeNull();
     });
 
     test("after a press on an open menu's padding, an outside press still closes the menu", async () => {
@@ -219,20 +217,8 @@ for (const variant of variants) {
       expect(app.useBookmarksStore.getState().selectedTags).toEqual([]);
       expect(getBySelector('button[data-tag-id="frontend"]').getAttribute("aria-pressed")).toBe("false");
     });
-    test("card clicks still open the bookmark and drag handle pointer events remain available", () => {
-      const handleDragStart = mock(() => {});
-      view?.rerender(createElement(BookmarkCard, {
-        bookmark: article,
-        variant,
-        dragHandleProps: { "data-drag-handle": true, onPointerDown: handleDragStart },
-      }));
-      const handle = getBySelector("[data-drag-handle]");
-      act(() => {
-        handle.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
-      });
-      expect(handleDragStart).toHaveBeenCalledTimes(1);
-      click(handle);
-      expect(smartOpenUrl).not.toHaveBeenCalled();
+    test("a click on the card opens the bookmark, and the card has no drag handle", () => {
+      expect(document.querySelector("[data-drag-handle]")).toBeNull();
       click(getBySelector('[data-bookmark-id="b1"]'));
       expect(smartOpenUrl).toHaveBeenCalledWith(article.url);
     });

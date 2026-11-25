@@ -37,7 +37,7 @@ beforeAll(async () => {
   ({ useSelectionStore } = await import("@/store/selection-store"));
   ({ SelectionOrdersProvider } = await import("@/components/dashboard/shared/selection-orders"));
   ({ SmartPointerSensor } = await import("@/lib/drag-sensors"));
-  ({ BookmarkCard } = await importFresh<typeof import("@/components/dashboard/bookmark-card")>("components/dashboard/bookmark-card.tsx"));
+  ({ BookmarkCard } = await importFresh<typeof import("@/components/dashboard/bookmark-card")>("components/dashboard/bookmark-card/index.tsx"));
 });
 afterAll(async () => {
   view?.unmount();

@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from "b
 import { act, createElement } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { createModuleReplacer, importFresh } from "./helpers/module-replacer";
-import { click, getBySelector, getByText, installAppModules, openDropdown, pressKey, render, setupDom, teardownDom, type AppModules, type RenderResult } from "./helpers/dom-environment";
+import { click, getBySelector, getByText, installAppModules, pressKey, render, rightClick, setupDom, teardownDom, type AppModules, type RenderResult } from "./helpers/dom-environment";
 import { bookmarkMap, countsByCollection, makeBookmark, makeCollection, makeTag, makeWorkspace } from "./helpers/library-fixtures";
 
 const replacer = createModuleReplacer();
@@ -29,7 +29,7 @@ beforeAll(async () => {
   await replacer.replace("@/lib/chrome/tabs", { ...realTabs, smartOpenUrl });
   ({ useSelectionStore } = await import("@/store/selection-store"));
   ({ isMacPlatform } = await import("@/lib/platform"));
-  ({ BookmarkCard } = await importFresh<typeof import("@/components/dashboard/bookmark-card")>("components/dashboard/bookmark-card.tsx"));
+  ({ BookmarkCard } = await importFresh<typeof import("@/components/dashboard/bookmark-card")>("components/dashboard/bookmark-card/index.tsx"));
   ({ FavoritesContent } = await importFresh<typeof import("@/components/dashboard/favorites-content")>("components/dashboard/favorites-content.tsx"));
 });
 afterAll(async () => {
@@ -181,9 +181,10 @@ describe("selecting bookmark cards", () => {
     expect(selected()).toEqual(["b", "d"]);
   });
 
-  test("large cards expose the same selectable checkbox, on the cover", () => {
+  test("gallery cards expose the same selectable checkbox, at the card's corner", () => {
     act(() => { app.useBookmarksStore.setState({ viewMode: "gallery" }); });
-    expect(checkbox("c").closest("[data-bookmark-cover]")).not.toBeNull();
+    expect(checkbox("c").closest("[data-bookmark-cover]")).toBeNull();
+    expect(checkbox("c").parentElement).toBe(card("c"));
     click(checkbox("c"));
     expect(checkbox("c").getAttribute("aria-checked")).toBe("true");
     expect(card("c").hasAttribute("data-selected")).toBe(true);
@@ -199,10 +200,11 @@ describe("selecting bookmark cards", () => {
   });
 
 
-  test("the explicit menu open action still opens while a selection is active", async () => {
+  test("the right-click menu's open action still opens while a selection is active", async () => {
     click(checkbox("a"));
+    expect(document.querySelector('[data-bookmark-id="b"] [data-hover-actions]')).toBeNull();
     await act(async () => {
-      openDropdown(getBySelector('[data-bookmark-id="b"] [aria-label="bookmarkCard_moreActions"]'));
+      rightClick(card("b"));
     });
     click(getByText("bookmarkCard_openSmart"));
     expect(selected()).toEqual(["a"]);

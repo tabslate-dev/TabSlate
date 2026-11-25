@@ -25,7 +25,7 @@ beforeAll(async () => {
   await installMeasuredVirtualizer(replacer, scrollOffsets);
   await installQuietTabsStore(replacer);
   ({ TagList } = await importFresh<typeof import("@/components/ui/tag-list")>("components/ui/tag-list.tsx"));
-  ({ BookmarkCard } = await importFresh<typeof import("@/components/dashboard/bookmark-card")>("components/dashboard/bookmark-card.tsx"));
+  ({ BookmarkCard } = await importFresh<typeof import("@/components/dashboard/bookmark-card")>("components/dashboard/bookmark-card/index.tsx"));
   ({ ArchiveContent } = await importFresh<typeof import("@/components/dashboard/archive-content")>("components/dashboard/archive-content.tsx"));
   ({ TrashContent } = await importFresh<typeof import("@/components/dashboard/trash-content")>("components/dashboard/trash-content.tsx"));
   ({ ActiveFilterChips } = await importFresh<typeof import("@/components/dashboard/shared/active-filter-chips")>("components/dashboard/shared/active-filter-chips.tsx"));
@@ -91,7 +91,7 @@ test("active BookmarkCard renders leaf name on chip and full path from complete 
   ));
 
   const tagBtn = getBySelector('button[data-tag-id="child"]');
-  expect(tagBtn.textContent?.trim()).toBe("Child");
+  expect(tagBtn.textContent?.trim()).toBe("#Child");
   expect(tagBtn.getAttribute("aria-label")).toBe("Parent › Child");
 
   // Clicking tag filters by tag and does not select the card
