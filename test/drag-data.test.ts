@@ -6,7 +6,7 @@ describe("isDragData", () => {
   test("accepts the three drags of the dashboard", () => {
     expect(isDragData({ type: "tab", tabId: 1, fromGroupId: -1, title: "", url: "", favIconUrl: "" })).toBe(true);
     expect(isDragData({ type: "tab-group", groupId: 1, groupName: "", groupColor: "blue", tabs: [] })).toBe(true);
-    expect(isDragData({ type: "bookmark", bookmarkId: "a", title: "", url: "", favicon: "", imageUrl: "", variant: "grid" })).toBe(true);
+    expect(isDragData({ type: "bookmark", bookmarkId: "a", title: "", url: "", favicon: "" })).toBe(true);
   });
 
   test("rejects anything else", () => {

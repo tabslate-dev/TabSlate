@@ -41,8 +41,6 @@ describe("dragPreviewContent", () => {
       title: "Article",
       url: "https://www.example.com/a",
       favicon: "https://example.com/icon.png",
-      imageUrl: "",
-      variant: "grid",
     }, translateKey)).toEqual({ title: "Article", subtitle: "example.com", favicon: "https://example.com/icon.png", groupColor: null });
     expect(preview.dragPreviewContent({
       type: "tab",

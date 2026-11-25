@@ -2399,6 +2399,146 @@
   "bookmarkForm_fetchNoMetadata": {
     "message": "该网页没有可用的标题、描述或封面。"
   },
+  "dragLabel_cancel": {
+    "message": "松开取消"
+  },
+  "dragLabel_alreadyIn": {
+    "message": "已在「$1」",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "dragLabel_move_one": {
+    "message": "移动到「$1」",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "dragLabel_move_other": {
+    "message": "移动 $1 个到「$2」",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "dragLabel_favorite_one": {
+    "message": "加入收藏"
+  },
+  "dragLabel_favorite_other": {
+    "message": "收藏 $1 个",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "dragLabel_alreadyFavorite": {
+    "message": "已在收藏"
+  },
+  "dragLabel_archive_one": {
+    "message": "归档"
+  },
+  "dragLabel_archive_other": {
+    "message": "归档 $1 个",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "dragLabel_trash_one": {
+    "message": "移到回收站"
+  },
+  "dragLabel_trash_other": {
+    "message": "将 $1 个移到回收站",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "dragLabel_saveTab": {
+    "message": "保存到「$1」",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "dragLabel_saveTabs_one": {
+    "message": "保存 1 个标签页到「$1」",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "dragLabel_saveTabs_other": {
+    "message": "保存 $1 个标签页到「$2」",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "dragLabel_alreadySaved": {
+    "message": "已保存过"
+  },
+  "dragLabel_moveToGroup": {
+    "message": "移入分组「$1」",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "dragLabel_moveToUnnamedGroup": {
+    "message": "移入此分组"
+  },
+  "dragLabel_addToSavedGroup": {
+    "message": "添加到标签页组「$1」",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "dragLabel_saveGroup": {
+    "message": "保存为标签页组"
+  },
+  "dragLabel_ungroup": {
+    "message": "移出分组"
+  },
+  "dragAnnounce_picked_one": {
+    "message": "已拿起 $1",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "dragAnnounce_picked_other": {
+    "message": "已拿起 $1 个书签",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "dragAnnounce_cancelled": {
+    "message": "已取消拖动"
+  },
   "dragNotice_favorited_one": {
     "message": "已收藏 1 个书签"
   },

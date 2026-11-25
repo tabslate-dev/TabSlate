@@ -1,6 +1,5 @@
 import type { TabGroupColor } from "@/lib/chrome/tab-groups";
 import type { BrowserTab } from "@/lib/chrome/tabs";
-import type { BookmarkViewMode } from "@/lib/view-preferences";
 
 /** An open browser tab being dragged. */
 export interface TabDragData {
@@ -29,8 +28,11 @@ export interface BookmarkDragData {
   title: string;
   url: string;
   favicon: string;
-  imageUrl: string;
-  variant: BookmarkViewMode;
+  /**
+   * Every bookmark this drag carries, in view order: the whole selection when
+   * the card is selected, otherwise just this one. Read once, when the drag starts.
+   */
+  getDragIds?: () => readonly string[];
 }
 
 /** Everything the dashboard lets the user drag. */

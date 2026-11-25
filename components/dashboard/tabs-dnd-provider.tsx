@@ -1,350 +1,229 @@
-import React, { createContext, useContext, useState } from "react";
+import * as React from "react";
 import {
   DndContext,
-  DragEndEvent,
-  DragOverEvent,
-  DragStartEvent,
+  DragOverlay,
   useSensor,
   useSensors,
-  DragOverlay,
+  type Announcements,
+  type DragEndEvent,
+  type DragOverEvent,
+  type DragStartEvent,
+  type Modifiers,
+  type UniqueIdentifier,
 } from "@dnd-kit/core";
+import { ActionNotice } from "@/components/dashboard/action-notice";
+import { DragPreview, dragPreviewContent, type DragPreviewContent } from "@/components/dashboard/drag-preview";
+import { useTranslation } from "@/hooks/use-translation";
 import { pointerCollision } from "@/lib/drag-collision";
+import { isDragData, type DragData } from "@/lib/drag-data";
+import { createDropAnimation, previewWidth, snapPreviewToPointer, type DropOutcome } from "@/lib/drag-overlay";
 import {
   DashboardMouseSensor,
   DashboardTouchSensor,
   MOUSE_DRAG_CONSTRAINT,
   TOUCH_DRAG_CONSTRAINT,
 } from "@/lib/drag-sensors";
-import { useTabsStore } from "@/store/tabs-store";
-import { useGroupsStore } from "@/store/groups-store";
-import { bookmarksAsArray, useBookmarksStore } from "@/store/bookmarks-store";
-import { useWorkspaceStore } from "@/store/workspace-store";
-import { generateId } from "@/lib/id";
-import { TAB_GROUP_COLOR_KEYS } from "@/lib/chrome/tab-groups";
-import { findDuplicateBookmark } from "@/lib/bookmark-utils";
-import { TAB_GROUP_COLORS } from "@/lib/chrome/tab-groups";
-import { FaviconImage } from "@/components/ui/favicon-image";
-import { ActionNotice } from "@/components/dashboard/action-notice";
+import { executeDrop } from "@/lib/drop-execution";
+import { isContentCollectionDropId, parseCollectionDropId } from "@/lib/drop-ids";
+import { decideDrop, type DropDecision, type DropSnapshot } from "@/lib/drop-policy";
+import { translateMessage } from "@/lib/message-ref";
 import { useActionNoticeStore } from "@/store/action-notice-store";
-import { BookmarkCard } from "@/components/dashboard/bookmark-card";
-import {
-  getActiveWorkspaceCollectionIds,
-  getActiveWorkspaceCollections,
-  isActiveWorkspace,
-  resolveActiveWorkspaceCollectionTarget,
-} from "@/lib/workspace-visibility";
-import {
-  isCollectionDropId,
-  isSavedGroupDropId,
-  parseCollectionDropId,
-  parseSavedGroupDropId,
-} from "@/lib/drop-ids";
-import { useTranslation } from "@/hooks/use-translation";
-import { isDragData, type DragData } from "@/lib/drag-data";
+import { useBookmarksStore } from "@/store/bookmarks-store";
+import { useDragFeedbackStore } from "@/store/drag-feedback-store";
+import { useGroupsStore } from "@/store/groups-store";
+import { useSelectionStore } from "@/store/selection-store";
+import { useTabsStore } from "@/store/tabs-store";
+import { useWorkspaceStore } from "@/store/workspace-store";
 
 interface TabsDndContextValue {
   activeData: DragData | null;
   /**
-   * Collection currently under the cursor, or null.
-   *
-   * A Collection spans several droppable rows in the virtualized content list,
-   * so per-row `isOver` would light up only the row under the cursor. Sharing
-   * the hovered Collection lets its header and every one of its rows highlight
-   * together as one band.
+   * The collection whose shelf is highlighted: the one under the pointer in
+   * the content list, while releasing there would change data. A shelf is
+   * several drop targets (its header and each row), so they share this value
+   * to light up as one band.
    */
   overCollectionId: string | null;
+  /** The drop target under the pointer while releasing there would change data. Only it is highlighted. */
+  highlightedDropId: string | null;
 }
 
-const TabsDndCtx = createContext<TabsDndContextValue>({
+const TabsDndCtx = React.createContext<TabsDndContextValue>({
   activeData: null,
   overCollectionId: null,
+  highlightedDropId: null,
 });
 
 export function useTabsDndContext() {
-  return useContext(TabsDndCtx);
+  return React.useContext(TabsDndCtx);
 }
 
+/** The drag in progress, as it was when it started. */
+interface ActiveDrag {
+  data: DragData;
+  /** The bookmarks the drag carries; empty for a tab or a tab group. */
+  bookmarkIds: string[];
+  /** It started on a selected card, so it carries the selection; a successful drop clears the selection. */
+  fromSelection: boolean;
+  preview: DragPreviewContent;
+  previewWidth: number;
+}
+
+const OVERLAY_MODIFIERS: Modifiers = [snapPreviewToPointer];
+
+/** Everything the drop policy reads, as it is now. */
+function currentSnapshot(): DropSnapshot {
+  const workspace = useWorkspaceStore.getState();
+  const tabs = useTabsStore.getState();
+  return {
+    bookmarks: useBookmarksStore.getState().bookmarks,
+    activeWorkspaceId: workspace.activeWorkspaceId,
+    workspaces: workspace.workspaces,
+    collections: workspace.collections,
+    savedGroups: useGroupsStore.getState().groups,
+    tabGroupTitles: new Map(tabs.tabGroups.map((group) => [group.id, tabs.fullTitles[group.id] ?? group.title])),
+  };
+}
+
+function dropIdOf(id: UniqueIdentifier | undefined): string | null {
+  return id === undefined ? null : String(id);
+}
+
+/** The bookmarks a drag carries: the card's own, or the whole selection when it started on a selected card. */
+function carriedBookmarkIds(data: DragData): string[] {
+  if (data.type !== "bookmark") {
+    return [];
+  }
+  const ids = data.getDragIds?.() ?? [];
+  return ids.length > 0 ? [...ids] : [data.bookmarkId];
+}
+
+/**
+ * The one drag-and-drop context of the dashboard. Every drag goes through the
+ * drop policy: while the pointer moves between targets it decides the label
+ * and the highlight, and on release it decides again with fresh data and the
+ * result is carried out, reported and, where possible, made undoable.
+ */
 export function TabsDndProvider({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
-  const [activeData, setActiveData] = useState<DragData | null>(null);
-  const [overCollectionId, setOverCollectionId] = useState<string | null>(null);
   const showNotice = useActionNoticeStore((s) => s.show);
+  const [drag, setDrag] = React.useState<ActiveDrag | null>(null);
+  const [decision, setDecision] = React.useState<DropDecision | null>(null);
+  const [overDropId, setOverDropId] = React.useState<string | null>(null);
+  // Handlers and the drop animation read these synchronously, before React re-renders.
+  const dragRef = React.useRef<ActiveDrag | null>(null);
+  const outcomeRef = React.useRef<DropOutcome>("returned");
 
   const sensors = useSensors(
     useSensor(DashboardMouseSensor, { activationConstraint: MOUSE_DRAG_CONSTRAINT }),
     useSensor(DashboardTouchSensor, { activationConstraint: TOUCH_DRAG_CONSTRAINT }),
   );
 
-  const showNotification = (text: string) => {
-    showNotice({ tone: "info", message: text });
+  const dropAnimation = React.useMemo(() => createDropAnimation(() => outcomeRef.current), []);
+
+  const finishDrag = () => {
+    dragRef.current = null;
+    setDrag(null);
+    setDecision(null);
+    setOverDropId(null);
+    useDragFeedbackStore.getState().endDrag();
   };
 
   const handleDragStart = (event: DragStartEvent) => {
     const data = event.active.data.current;
-    setActiveData(isDragData(data) ? data : null);
+    if (!isDragData(data)) {
+      return;
+    }
+    const bookmarkIds = carriedBookmarkIds(data);
+    const next: ActiveDrag = {
+      data,
+      bookmarkIds,
+      fromSelection: data.type === "bookmark" && useSelectionStore.getState().selectedIds.has(data.bookmarkId),
+      preview: dragPreviewContent(data, t),
+      previewWidth: previewWidth(event.active.rect.current.initial?.width ?? 0),
+    };
+    dragRef.current = next;
+    outcomeRef.current = "returned";
+    setDrag(next);
+    setDecision(decideDrop(data, bookmarkIds, null, currentSnapshot()));
+    setOverDropId(null);
+    useDragFeedbackStore.getState().startDrag(bookmarkIds, data.type === "bookmark" ? data.bookmarkId : null);
   };
 
   const handleDragOver = (event: DragOverEvent) => {
-    const dropId = event.over?.id;
-    setOverCollectionId(
-      typeof dropId === "string" && isCollectionDropId(dropId)
-        ? parseCollectionDropId(dropId)
-        : null
-    );
+    const current = dragRef.current;
+    if (!current) {
+      return;
+    }
+    const dropId = dropIdOf(event.over?.id);
+    const next = decideDrop(current.data, current.bookmarkIds, dropId, currentSnapshot());
+    outcomeRef.current = next.executable ? "landed" : "returned";
+    setDecision(next);
+    setOverDropId(dropId);
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
-    setActiveData(null);
-    setOverCollectionId(null);
-    const { active, over } = event;
-
-    const dragData = active.data.current;
-    if (!isDragData(dragData)) { return; }
-
-    // Tab dropped on empty space → ungroup if it was in a group
-    if (!over) {
-      if (dragData.type === "tab" && dragData.fromGroupId !== -1) {
-        useTabsStore.getState().ungroupSpecificTabs([dragData.tabId]);
-      }
+    const current = dragRef.current;
+    finishDrag();
+    if (!current) {
       return;
     }
-
-    const dropId = over.id as string;
-
-    const handleDropToCollection = (
-      collectionDropId: string,
-      tabsToDrop: { id: number; title: string; url: string; favIconUrl: string }[]
-    ) => {
-      const collectionId = parseCollectionDropId(collectionDropId);
-      const workspaceState = useWorkspaceStore.getState();
-      const activeWorkspace = workspaceState.workspaces.find(
-        (workspace) => workspace.id === workspaceState.activeWorkspaceId,
-      );
-      if (!isActiveWorkspace(activeWorkspace)) {
-        showNotification(t("workspaceVisibility_targetUnavailable"));
-        return;
-      }
-      let targetCollectionId = collectionId;
-      if (collectionId === "all") {
-        const activeCollections = getActiveWorkspaceCollections(
-          workspaceState.activeWorkspaceId,
-          workspaceState.workspaces,
-          workspaceState.collections,
-        );
-        const defaultCol = activeCollections.find((candidate) => candidate.isDefault);
-        targetCollectionId = defaultCol?.id || "";
-      }
-
-      const target = resolveActiveWorkspaceCollectionTarget(
-        targetCollectionId,
-        workspaceState.activeWorkspaceId,
-        workspaceState.workspaces,
-        workspaceState.collections,
-      );
-      if (!target) {
-        showNotification(t("workspaceVisibility_targetUnavailable"));
-        return;
-      }
-
-      if (target.id) {
-        const now = new Date().toISOString();
-        const activeCollectionIds = getActiveWorkspaceCollectionIds(
-          workspaceState.activeWorkspaceId,
-          workspaceState.workspaces,
-          workspaceState.collections,
-        );
-        const existing = bookmarksAsArray(useBookmarksStore.getState().bookmarks)
-          .filter((bookmark) => bookmark.collectionId === "" || activeCollectionIds.has(bookmark.collectionId));
-
-        const duplicates: number[] = [];
-        const existingCollectionIds = new Set<string>();
-        const uniqueTabs: typeof tabsToDrop = [];
-        let firstDuplicateBookmarkId: string | null = null;
-
-        for (const tab of tabsToDrop) {
-          const existingBookmark = findDuplicateBookmark(existing, tab.url);
-          if (existingBookmark) {
-            duplicates.push(tab.id);
-            firstDuplicateBookmarkId = firstDuplicateBookmarkId ?? existingBookmark.id;
-            if (existingBookmark.collectionId) {
-              existingCollectionIds.add(existingBookmark.collectionId);
-            }
-          } else {
-            uniqueTabs.push(tab);
-          }
-        }
-
-        if (duplicates.length > 0) {
-          useTabsStore.getState().setHighlightedTabs(duplicates);
-          useWorkspaceStore.getState().setHighlightedCollectionIds(Array.from(existingCollectionIds));
-          useBookmarksStore.getState().setHighlightedBookmarkId(firstDuplicateBookmarkId);
-          showNotification(t(
-            duplicates.length === 1
-              ? "workspaceVisibility_duplicateTab_one"
-              : "workspaceVisibility_duplicateTab_other",
-            [duplicates.length.toString()],
-          ));
-        }
-
-        const newBookmarks = uniqueTabs.map((tab) => ({
-          id: generateId(),
-          title: tab.title,
-          url: tab.url,
-          favicon: tab.favIconUrl || "",
-          description: "",
-          collectionId: target.id,
-          tags: [] as string[],
-          createdAt: now,
-          isFavorite: false,
-          seq: 0,
-        }));
-
-        if (newBookmarks.length > 0) {
-          useBookmarksStore.getState().addBookmarks(newBookmarks);
-        }
-      }
-    };
-
-    const handleDropToSavedGroup = (
-      savedGroupId: string,
-      tabsToDrop: { title: string; url: string; favIconUrl: string }[]
-    ) => {
-      const workspaceState = useWorkspaceStore.getState();
-      const groupState = useGroupsStore.getState();
-      const activeWorkspace = workspaceState.workspaces.find(
-        (workspace) => workspace.id === workspaceState.activeWorkspaceId,
-      );
-      const targetGroup = groupState.groups.find(
-        (group) => group.id === savedGroupId
-          && !group.deletedAt
-          && group.workspaceId === workspaceState.activeWorkspaceId,
-      );
-      if (!isActiveWorkspace(activeWorkspace) || !targetGroup) {
-        showNotification(t("workspaceVisibility_targetUnavailable"));
-        return;
-      }
-      tabsToDrop.forEach((tab) => {
-        groupState.addTabToGroup(savedGroupId, {
-          title: tab.title,
-          url: tab.url,
-          favicon: tab.favIconUrl || "",
-        });
-      });
-    };
-
-    if (dragData.type === "tab") {
-      if (dropId.startsWith("group-drop-")) {
-        const groupId = parseInt(dropId.replace("group-drop-", ""), 10);
-        if (!isNaN(groupId)) {
-          useTabsStore.getState().moveTabsToGroup([dragData.tabId], groupId);
-        }
-      } else if (isSavedGroupDropId(dropId)) {
-        handleDropToSavedGroup(parseSavedGroupDropId(dropId), [dragData]);
-      } else if (isCollectionDropId(dropId)) {
-        handleDropToCollection(dropId, [
-          {
-            id: dragData.tabId,
-            title: dragData.title,
-            url: dragData.url,
-            favIconUrl: dragData.favIconUrl,
-          },
-        ]);
-      }
+    // Decide again: the library may have changed since the pointer reached the target.
+    const final = decideDrop(current.data, current.bookmarkIds, dropIdOf(event.over?.id), currentSnapshot());
+    outcomeRef.current = final.executable ? "landed" : "returned";
+    const result = executeDrop(final.action, t);
+    if (result.notice) {
+      showNotice(result.notice);
     }
-
-    if (dragData.type === "tab-group" && isSavedGroupDropId(dropId)) {
-      handleDropToSavedGroup(parseSavedGroupDropId(dropId), dragData.tabs.map((tab) => ({
-        title: tab.title,
-        url: tab.url,
-        favIconUrl: tab.favIconUrl || "",
-      })));
-      return;
+    if (result.landedIds.length > 0) {
+      useDragFeedbackStore.getState().markLanded(result.landedIds, result.landedCollectionId);
     }
-
-    if (dragData.type === "bookmark") {
-      if (isCollectionDropId(dropId)) {
-        const rawId = parseCollectionDropId(dropId);
-        const workspaceState = useWorkspaceStore.getState();
-        let targetCollectionId = rawId;
-        if (rawId === "all") {
-          const activeCollections = getActiveWorkspaceCollections(
-            workspaceState.activeWorkspaceId,
-            workspaceState.workspaces,
-            workspaceState.collections,
-          );
-          const defaultCol = activeCollections.find((candidate) => candidate.isDefault);
-          targetCollectionId = defaultCol?.id ?? "";
-        }
-
-        const target = resolveActiveWorkspaceCollectionTarget(
-          targetCollectionId,
-          workspaceState.activeWorkspaceId,
-          workspaceState.workspaces,
-          workspaceState.collections,
-        );
-        if (!target) {
-          showNotification(t("workspaceVisibility_targetUnavailable"));
-          return;
-        }
-
-        const bookmark = useBookmarksStore.getState().bookmarks.get(dragData.bookmarkId);
-        if (bookmark && bookmark.collectionId === target.id) {
-          showNotification(t("workspaceVisibility_alreadyInCollection"));
-          return;
-        }
-
-        useBookmarksStore.getState().updateBookmark(dragData.bookmarkId, {
-          collectionId: target.id,
-        });
-      }
-    }
-
-    if (dragData.type === "tab-group") {
-      if (dropId === "sidebar-groups") {
-        const { createGroup, addTabToGroup } = useGroupsStore.getState();
-        const workspaceState = useWorkspaceStore.getState();
-        const activeWorkspace = workspaceState.workspaces.find(
-          (workspace) => workspace.id === workspaceState.activeWorkspaceId,
-        );
-        if (!isActiveWorkspace(activeWorkspace)) {
-          showNotification(t("workspaceVisibility_targetUnavailable"));
-          return;
-        }
-        const savedGroupId = createGroup(
-          dragData.groupName || "Unnamed",
-          dragData.groupColor,
-          true,
-          workspaceState.activeWorkspaceId
-        );
-        dragData.tabs.forEach((tab) => {
-          addTabToGroup(savedGroupId, {
-            title: tab.title,
-            url: tab.url,
-            favicon: tab.favIconUrl || "",
-          });
-        });
-      } else if (isCollectionDropId(dropId)) {
-        handleDropToCollection(
-          dropId,
-          dragData.tabs.map((t) => ({
-            id: t.id,
-            title: t.title,
-            url: t.url,
-            favIconUrl: t.favIconUrl || "",
-          }))
-        );
-      }
+    if (result.changed && current.fromSelection) {
+      useSelectionStore.getState().clear();
     }
   };
 
   const handleDragCancel = () => {
-    setActiveData(null);
-    setOverCollectionId(null);
+    outcomeRef.current = "returned";
+    finishDrag();
   };
 
+  // Screen readers hear the same label the pointer shows; the notice reports the result.
+  const announcements = React.useMemo<Announcements>(() => ({
+    onDragStart({ active }) {
+      const data = active.data.current;
+      if (!isDragData(data)) {
+        return undefined;
+      }
+      const count = dragRef.current?.bookmarkIds.length ?? carriedBookmarkIds(data).length;
+      return count > 1
+        ? t("dragAnnounce_picked_other", [String(count)])
+        : t("dragAnnounce_picked_one", [dragPreviewContent(data, t).title]);
+    },
+    onDragOver({ active, over }) {
+      const data = active.data.current;
+      if (!isDragData(data)) {
+        return undefined;
+      }
+      const bookmarkIds = dragRef.current?.bookmarkIds ?? carriedBookmarkIds(data);
+      return translateMessage(t, decideDrop(data, bookmarkIds, dropIdOf(over?.id), currentSnapshot()).label);
+    },
+    onDragEnd() {
+      return undefined;
+    },
+    onDragCancel() {
+      return t("dragAnnounce_cancelled");
+    },
+  }), [t]);
+
+  const highlightedDropId = decision?.executable ? overDropId : null;
+  const overCollectionId = highlightedDropId !== null && isContentCollectionDropId(highlightedDropId)
+    ? parseCollectionDropId(highlightedDropId)
+    : null;
+  const activeData = drag?.data ?? null;
   const contextValue = React.useMemo(
-    () => ({ activeData, overCollectionId }),
-    [activeData, overCollectionId]
+    () => ({ activeData, overCollectionId, highlightedDropId }),
+    [activeData, overCollectionId, highlightedDropId],
   );
 
   return (
@@ -352,6 +231,7 @@ export function TabsDndProvider({ children }: { children: React.ReactNode }) {
       <DndContext
         sensors={sensors}
         collisionDetection={pointerCollision}
+        accessibility={{ announcements }}
         onDragStart={handleDragStart}
         onDragOver={handleDragOver}
         onDragEnd={handleDragEnd}
@@ -359,65 +239,18 @@ export function TabsDndProvider({ children }: { children: React.ReactNode }) {
       >
         <ActionNotice />
         {children}
-        <DragOverlay dropAnimation={null}>
-          {activeData && <DragPreview data={activeData} />}
+        <DragOverlay dropAnimation={dropAnimation} modifiers={OVERLAY_MODIFIERS}>
+          {drag && (
+            <DragPreview
+              content={drag.preview}
+              count={drag.data.type === "bookmark" ? drag.bookmarkIds.length : 1}
+              label={decision ? translateMessage(t, decision.label) : ""}
+              executable={decision?.executable ?? false}
+              width={drag.previewWidth}
+            />
+          )}
         </DragOverlay>
       </DndContext>
     </TabsDndCtx.Provider>
   );
-}
-
-function DragPreview({ data }: { data: DragData }) {
-  if (data.type === "bookmark") {
-    const fakeBookmark = {
-      id: data.bookmarkId,
-      title: data.title,
-      url: data.url,
-      favicon: data.favicon,
-      imageUrl: data.imageUrl,
-      description: "",
-      collectionId: "",
-      tags: [] as string[],
-      createdAt: "",
-      isFavorite: false,
-      seq: 0,
-    };
-    return (
-      <div className="pointer-events-none shadow-2xl rotate-1 opacity-60 overflow-hidden rounded-xl relative">
-        <BookmarkCard bookmark={fakeBookmark} variant={data.variant} />
-        <div className="absolute inset-0 bg-black/10 rounded-xl" />
-      </div>
-    );
-  }
-  if (data.type === "tab") {
-    return (
-      <div className="flex items-center gap-2 px-3 py-2 rounded-lg border bg-card shadow-xl opacity-95 pointer-events-none min-w-50">
-        <div className="size-6 rounded bg-muted flex items-center justify-center shrink-0 overflow-hidden">
-          <FaviconImage src={data.favIconUrl} className="size-4" />
-        </div>
-        <span className="text-sm truncate">{data.title}</span>
-      </div>
-    );
-  }
-  if (data.type === "tab-group") {
-    const color = TAB_GROUP_COLORS[data.groupColor];
-    return (
-      <div
-        className="flex items-center gap-2.5 px-3 py-2 rounded-lg border bg-card shadow-xl opacity-95 pointer-events-none"
-        style={{ borderLeftColor: color, borderLeftWidth: 3 }}
-      >
-        <span
-          className="size-2.5 rounded-full shrink-0"
-          style={{ backgroundColor: color }}
-        />
-        <span className="text-sm font-medium">
-          {data.groupName || "Unnamed group"}
-        </span>
-        <span className="text-xs text-muted-foreground ml-1">
-          {data.tabs.length} tabs
-        </span>
-      </div>
-    );
-  }
-  return null;
 }

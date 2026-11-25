@@ -44,8 +44,6 @@ const bookmarkDrag: DragData = {
   title: "i1",
   url: "https://example.com/i1",
   favicon: "",
-  imageUrl: "",
-  variant: "grid",
 };
 
 beforeAll(async () => {

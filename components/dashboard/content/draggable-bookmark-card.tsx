@@ -26,9 +26,7 @@ export const DraggableBookmarkCard = React.memo(function DraggableBookmarkCard({
     title: bookmark.title,
     url: bookmark.url,
     favicon: bookmark.favicon,
-    imageUrl: bookmark.imageUrl ?? "",
-    variant,
-  }), [bookmark.id, bookmark.title, bookmark.url, bookmark.favicon, bookmark.imageUrl, variant]);
+  }), [bookmark.id, bookmark.title, bookmark.url, bookmark.favicon]);
   const { setNodeRef, listeners, attributes, isDragging } = useDraggable({
     id: `bookmark-${bookmark.id}`,
     data: dragData,

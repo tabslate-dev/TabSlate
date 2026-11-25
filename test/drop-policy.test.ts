@@ -35,15 +35,7 @@ function snapshot(overrides: Partial<DropSnapshot> = {}): DropSnapshot {
   };
 }
 
-const bookmarkDrag: BookmarkDragData = {
-  type: "bookmark",
-  bookmarkId: "a",
-  title: "a",
-  url: "https://example.com/a",
-  favicon: "",
-  imageUrl: "",
-  variant: "grid",
-};
+const bookmarkDrag: BookmarkDragData = { type: "bookmark", bookmarkId: "a", title: "a", url: "https://example.com/a", favicon: "" };
 
 function tabDrag(overrides: Partial<TabDragData> = {}): TabDragData {
   return { type: "tab", tabId: 1, fromGroupId: -1, title: "New", url: "https://example.com/new", favIconUrl: "", ...overrides };

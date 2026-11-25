@@ -2399,6 +2399,146 @@
   "bookmarkForm_fetchNoMetadata": {
     "message": "The page has no title, description, or cover to use."
   },
+  "dragLabel_cancel": {
+    "message": "Release to cancel"
+  },
+  "dragLabel_alreadyIn": {
+    "message": "Already in $1",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "dragLabel_move_one": {
+    "message": "Move to $1",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "dragLabel_move_other": {
+    "message": "Move $1 to $2",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "dragLabel_favorite_one": {
+    "message": "Add to Favorites"
+  },
+  "dragLabel_favorite_other": {
+    "message": "Add $1 to Favorites",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "dragLabel_alreadyFavorite": {
+    "message": "Already in Favorites"
+  },
+  "dragLabel_archive_one": {
+    "message": "Archive"
+  },
+  "dragLabel_archive_other": {
+    "message": "Archive $1",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "dragLabel_trash_one": {
+    "message": "Move to Trash"
+  },
+  "dragLabel_trash_other": {
+    "message": "Move $1 to Trash",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "dragLabel_saveTab": {
+    "message": "Save to $1",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "dragLabel_saveTabs_one": {
+    "message": "Save 1 tab to $1",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "dragLabel_saveTabs_other": {
+    "message": "Save $1 tabs to $2",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "dragLabel_alreadySaved": {
+    "message": "Already saved"
+  },
+  "dragLabel_moveToGroup": {
+    "message": "Move into group $1",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "dragLabel_moveToUnnamedGroup": {
+    "message": "Move into this group"
+  },
+  "dragLabel_addToSavedGroup": {
+    "message": "Add to tab group $1",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "dragLabel_saveGroup": {
+    "message": "Save as a tab group"
+  },
+  "dragLabel_ungroup": {
+    "message": "Remove from group"
+  },
+  "dragAnnounce_picked_one": {
+    "message": "Picked up $1",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "dragAnnounce_picked_other": {
+    "message": "Picked up $1 bookmarks",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "dragAnnounce_cancelled": {
+    "message": "Drag cancelled"
+  },
   "dragNotice_favorited_one": {
     "message": "Added 1 bookmark to Favorites"
   },
