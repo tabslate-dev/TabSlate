@@ -1,7 +1,8 @@
 import { idbGet, idbPut } from "@/lib/idb";
 import { getPreferences, updatePreferences } from "@/lib/api";
 
-export type BookmarkViewMode = "grid" | "gallery";
+/** `grid` is the card view, `list` one row per bookmark, `gallery` cards with a cover. */
+export type BookmarkViewMode = "grid" | "list" | "gallery";
 export type BookmarkSortBy =
   | "date-newest"
   | "date-oldest"
@@ -11,7 +12,7 @@ export type BookmarkSortBy =
   | "alpha-za"
   | "site-az";
 
-const VIEW_MODES: readonly BookmarkViewMode[] = ["grid", "gallery"];
+const VIEW_MODES: readonly BookmarkViewMode[] = ["grid", "list", "gallery"];
 const SORT_OPTIONS: readonly BookmarkSortBy[] = [
   "date-newest",
   "date-oldest",

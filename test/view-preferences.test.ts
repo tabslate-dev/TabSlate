@@ -62,9 +62,9 @@ describe("parseViewPrefs", () => {
       updatedAt: 0,
     });
   });
-  test("a list view stored before large cards falls back to small cards", () => {
+  test("keeps a stored list view", () => {
     expect(viewPrefs.parseViewPrefs({ viewMode: "list", sortBy: "alpha-za", updatedAt: 42 })).toEqual({
-      viewMode: "grid",
+      viewMode: "list",
       sortBy: "alpha-za",
       updatedAt: 42,
     });
