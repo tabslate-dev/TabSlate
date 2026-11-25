@@ -16,7 +16,7 @@ import { resolveActiveWorkspaceCollectionTarget } from "@/lib/workspace-visibili
 import { useBookmarksStore } from "@/store/bookmarks-store";
 import { useSelectionStore } from "@/store/selection-store";
 import { useWorkspaceStore } from "@/store/workspace-store";
-import { BulkNotice, useBulkNotice } from "./bulk-notice";
+import { useActionNoticeStore } from "@/store/action-notice-store";
 import { BulkTagsMenu } from "./tags-menu";
 
 /** Opening more tabs than this asks first. */
@@ -50,7 +50,7 @@ export function BulkActionBar() {
   const updateBookmarks = useBookmarksStore((s) => s.updateBookmarks);
   const archiveBookmarks = useBookmarksStore((s) => s.archiveBookmarks);
   const trashBookmarks = useBookmarksStore((s) => s.trashBookmarks);
-  const [notice, showNotice] = useBulkNotice();
+  const showNotice = useActionNoticeStore((s) => s.show);
   const openUrlsAsGroup = useTabsStore((s) => s.openUrlsAsGroup);
   const [pendingOpen, setPendingOpen] = React.useState<OpenMode | null>(null);
 
@@ -178,7 +178,6 @@ export function BulkActionBar() {
 
   return (
     <>
-      {notice && <BulkNotice notice={notice} />}
       <div className="sr-only" aria-live="polite">{countText}</div>
       {selected.length > 0 && (
         <div className="pointer-events-none sticky bottom-0 z-20 flex justify-center px-4 pb-4">

@@ -2,13 +2,7 @@ import * as React from "react";
 import { useBookmarksStore } from "@/store/bookmarks-store";
 import { useSelectionStore } from "@/store/selection-store";
 import { useWorkspaceStore } from "@/store/workspace-store";
-
-function isEditableTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-  return target.isContentEditable || target.closest("input, textarea, select") !== null;
-}
+import { isEditableTarget } from "@/lib/editable-target";
 
 /**
  * Ties the selection to the view that shows it. The selection keeps only

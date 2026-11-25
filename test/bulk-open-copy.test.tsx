@@ -18,6 +18,7 @@ let useTabsStore: typeof import("@/store/tabs-store").useTabsStore;
 let app: AppModules;
 let BulkActionBar: typeof import("@/components/dashboard/bulk-actions").BulkActionBar;
 let SelectionOrdersProvider: typeof import("@/components/dashboard/shared/selection-orders").SelectionOrdersProvider;
+let ActionNotice: typeof import("@/components/dashboard/action-notice").ActionNotice;
 let useSelectionStore: typeof import("@/store/selection-store").useSelectionStore;
 let view: RenderResult | null = null;
 
@@ -53,6 +54,7 @@ beforeAll(async () => {
   ({ useTabsStore } = await import("@/store/tabs-store"));
   ({ useSelectionStore } = await import("@/store/selection-store"));
   ({ SelectionOrdersProvider } = await import("@/components/dashboard/shared/selection-orders"));
+  ({ ActionNotice } = await import("@/components/dashboard/action-notice"));
   ({ BulkActionBar } = await importFresh<typeof import("@/components/dashboard/bulk-actions")>("components/dashboard/bulk-actions/index.tsx"));
 });
 afterAll(async () => {
@@ -69,7 +71,7 @@ function renderBar(bookmarks: Bookmark[], viewOrder: readonly string[], selected
     useSelectionStore.getState().clear();
     useSelectionStore.getState().setMany(selectedIds, true);
   });
-  view = render(app, createElement(MemoryRouter, null, createElement(SelectionOrdersProvider, {
+  view = render(app, createElement(MemoryRouter, null, createElement(ActionNotice), createElement(SelectionOrdersProvider, {
     viewOrder,
     onScreenOrder: viewOrder,
     children: createElement(BulkActionBar),

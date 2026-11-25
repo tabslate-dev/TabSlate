@@ -2399,6 +2399,9 @@
   "bookmarkForm_fetchNoMetadata": {
     "message": "The page has no title, description, or cover to use."
   },
+  "actionNotice_undo": {
+    "message": "Undo"
+  },
   "bookmarkCard_moveTo": {
     "message": "Move to…"
   }

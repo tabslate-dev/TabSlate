@@ -24,8 +24,8 @@ import { TAB_GROUP_COLOR_KEYS } from "@/lib/chrome/tab-groups";
 import { findDuplicateBookmark } from "@/lib/bookmark-utils";
 import { TAB_GROUP_COLORS } from "@/lib/chrome/tab-groups";
 import { FaviconImage } from "@/components/ui/favicon-image";
-import { AlertCircle } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ActionNotice } from "@/components/dashboard/action-notice";
+import { useActionNoticeStore } from "@/store/action-notice-store";
 import { BookmarkCard } from "@/components/dashboard/bookmark-card";
 import {
   getActiveWorkspaceCollectionIds,
@@ -68,16 +68,15 @@ export function TabsDndProvider({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
   const [activeData, setActiveData] = useState<DragData | null>(null);
   const [overCollectionId, setOverCollectionId] = useState<string | null>(null);
-  const [notification, setNotification] = useState<{ text: string; type: "duplicate" } | null>(null);
+  const showNotice = useActionNoticeStore((s) => s.show);
 
   const sensors = useSensors(
     useSensor(DashboardMouseSensor, { activationConstraint: MOUSE_DRAG_CONSTRAINT }),
     useSensor(DashboardTouchSensor, { activationConstraint: TOUCH_DRAG_CONSTRAINT }),
   );
 
-  const showNotification = (text: string, durationMs = 3000) => {
-    setNotification({ text, type: "duplicate" });
-    setTimeout(() => setNotification(null), durationMs);
+  const showNotification = (text: string) => {
+    showNotice({ tone: "info", message: text });
   };
 
   const handleDragStart = (event: DragStartEvent) => {
@@ -358,12 +357,7 @@ export function TabsDndProvider({ children }: { children: React.ReactNode }) {
         onDragEnd={handleDragEnd}
         onDragCancel={handleDragCancel}
       >
-        {notification && (
-          <Alert className="fixed top-4 left-1/2 -translate-x-1/2 z-100 w-auto shadow-lg animate-in fade-in slide-in-from-top-2 pointer-events-none whitespace-nowrap border-amber-500/50 text-amber-600 bg-amber-50/90 dark:bg-amber-950/20">
-            <AlertCircle />
-            <AlertDescription className="text-amber-600 dark:text-amber-500">{notification.text}</AlertDescription>
-          </Alert>
-        )}
+        <ActionNotice />
         {children}
         <DragOverlay dropAnimation={null}>
           {activeData && <DragPreview data={activeData} />}

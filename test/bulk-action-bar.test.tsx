@@ -10,6 +10,7 @@ const replacer = createModuleReplacer();
 let app: AppModules;
 let BulkActionBar: typeof import("@/components/dashboard/bulk-actions").BulkActionBar;
 let SelectionOrdersProvider: typeof import("@/components/dashboard/shared/selection-orders").SelectionOrdersProvider;
+let ActionNotice: typeof import("@/components/dashboard/action-notice").ActionNotice;
 let useSelectionStore: typeof import("@/store/selection-store").useSelectionStore;
 let view: RenderResult | null = null;
 let retireMoveTargets = false;
@@ -32,6 +33,7 @@ beforeAll(async () => {
   });
   ({ useSelectionStore } = await import("@/store/selection-store"));
   ({ SelectionOrdersProvider } = await import("@/components/dashboard/shared/selection-orders"));
+  ({ ActionNotice } = await import("@/components/dashboard/action-notice"));
   ({ BulkActionBar } = await importFresh<typeof import("@/components/dashboard/bulk-actions")>("components/dashboard/bulk-actions/index.tsx"));
 });
 afterAll(async () => {
@@ -42,7 +44,7 @@ afterAll(async () => {
 
 function renderBar(viewOrder: readonly string[] = ["a", "b", "c"], onScreenOrder: readonly string[] = viewOrder): void {
   view?.unmount();
-  view = render(app, createElement(MemoryRouter, null, createElement(SelectionOrdersProvider, {
+  view = render(app, createElement(MemoryRouter, null, createElement(ActionNotice), createElement(SelectionOrdersProvider, {
     viewOrder,
     onScreenOrder,
     children: createElement(BulkActionBar),

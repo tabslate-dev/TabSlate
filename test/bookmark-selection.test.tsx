@@ -10,6 +10,7 @@ const replacer = createModuleReplacer();
 const smartOpenUrl = mock(async () => {});
 let app: AppModules;
 let FavoritesContent: typeof import("@/components/dashboard/favorites-content").FavoritesContent;
+let ActionNotice: typeof import("@/components/dashboard/action-notice").ActionNotice;
 let BookmarkCard: typeof import("@/components/dashboard/bookmark-card").BookmarkCard;
 let useSelectionStore: typeof import("@/store/selection-store").useSelectionStore;
 let isMacPlatform: typeof import("@/lib/platform").isMacPlatform;
@@ -31,6 +32,7 @@ beforeAll(async () => {
   ({ isMacPlatform } = await import("@/lib/platform"));
   ({ BookmarkCard } = await importFresh<typeof import("@/components/dashboard/bookmark-card")>("components/dashboard/bookmark-card/index.tsx"));
   ({ FavoritesContent } = await importFresh<typeof import("@/components/dashboard/favorites-content")>("components/dashboard/favorites-content.tsx"));
+  ({ ActionNotice } = await import("@/components/dashboard/action-notice"));
 });
 afterAll(async () => {
   view?.unmount();
@@ -59,7 +61,7 @@ beforeEach(() => {
   act(() => {
     useSelectionStore.getState().clear();
   });
-  view = render(app, createElement(MemoryRouter, null, createElement(FavoritesContent)));
+  view = render(app, createElement(MemoryRouter, null, createElement(ActionNotice), createElement(FavoritesContent)));
 });
 
 const card = (id: string) => getBySelector(`[data-bookmark-id="${id}"]`);

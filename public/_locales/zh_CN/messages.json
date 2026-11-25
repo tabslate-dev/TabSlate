@@ -2399,6 +2399,9 @@
   "bookmarkForm_fetchNoMetadata": {
     "message": "该网页没有可用的标题、描述或封面。"
   },
+  "actionNotice_undo": {
+    "message": "撤销"
+  },
   "bookmarkCard_moveTo": {
     "message": "移动到…"
   }
