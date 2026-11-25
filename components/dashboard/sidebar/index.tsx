@@ -4,7 +4,6 @@ import { useTabsDndContext } from "@/components/dashboard/tabs-dnd-provider";
 import { Link, useLocation } from "react-router-dom";
 import {
   Sidebar,
-  SidebarContent,
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
@@ -18,12 +17,8 @@ import { cn } from "@/lib/utils";
 import {
   Bookmark,
   ChevronRight,
-  Heart,
-  Monitor,
   Plus,
   Search,
-  Archive,
-  Trash2,
   Trash,
 } from "lucide-react";
 import { useBookmarksStore } from "@/store/bookmarks-store";
@@ -40,6 +35,9 @@ import { SyncStatusIndicator } from "./sync-status";
 import type { SyncStatus } from "@/lib/sync-engine";
 import { QuotaCard } from "./quota-card";
 import { UserProfile } from "./user-profile";
+import { SidebarBody } from "./sidebar-body";
+import { SidebarNav } from "./sidebar-nav";
+import { useSettledHeight } from "@/hooks/use-settled-height";
 import { useTranslation } from "@/hooks/use-translation";
 import { AuthDialog } from "@/components/auth/auth-dialog";
 import type { AuthEntryMode } from "@/lib/auth-session";
@@ -47,13 +45,6 @@ import { useAuthStore } from "@/store/auth-store";
 import { getActiveWorkspaceCollections, isActiveWorkspace } from "@/lib/workspace-visibility";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
-
-const navItems = [
-  { icon: Monitor, labelKey: "sidebar_navOpenTabs", href: "/tabs" },
-  { icon: Heart, labelKey: "sidebar_navFavorites", href: "/favorites" },
-  { icon: Archive, labelKey: "sidebar_navArchive", href: "/archive" },
-  { icon: Trash2, labelKey: "sidebar_navTrash", href: "/trash" },
-] as const;
 
 // ---------------------------------------------------------------------------
 // DroppableZone — generic drop target wrapper.
@@ -158,6 +149,8 @@ export function BookmarksSidebar({ syncStatus, syncErrorMessage, onForceSync, ..
 
   const isHomePage = pathname === "/";
   const [targetUnavailable, setTargetUnavailable] = React.useState(false);
+  // The pinned navigation rows clear the floating quota and sync overlay by its collapsed height.
+  const overlay = useSettledHeight<HTMLDivElement>();
 
   // Memoize workspace collections to avoid re-filtering on every render
   const workspaceCollections = React.useMemo(
@@ -212,7 +205,7 @@ export function BookmarksSidebar({ syncStatus, syncErrorMessage, onForceSync, ..
         </SidebarHeader>
 
 
-        <SidebarContent className={cn("px-3 pt-3", isGuest ? "pb-24" : "pb-72")}>
+        <SidebarBody pinned={<SidebarNav />} reserve={overlay.height}>
           {/* Collections */}
           <SidebarGroup className="p-0">
             <SectionHeader
@@ -327,31 +320,15 @@ export function BookmarksSidebar({ syncStatus, syncErrorMessage, onForceSync, ..
 
           {/* Tags */}
           <SidebarTagsSection />
-
-          {/* Nav */}
-          <SidebarGroup className="p-0 mt-1">
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {navItems.map((item) => (
-                  <SidebarMenuItem key={item.labelKey}>
-                    <SidebarMenuButton asChild isActive={pathname === item.href} className="h-9">
-                      <Link to={item.href}>
-                        <item.icon className="size-4" />
-                        <span className="text-sm">{t(item.labelKey)}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-
-        </SidebarContent>
+        </SidebarBody>
 
         {/* Floating Quota Card & Sync Status Indicator Overlay */}
-        <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-[var(--sidebar)] via-[var(--sidebar)]/98 to-transparent pt-16 pb-4 z-20 pointer-events-none flex flex-col gap-3.5">
+        <div
+          ref={overlay.ref}
+          className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-[var(--sidebar)] via-[var(--sidebar)]/98 to-transparent pt-4 pb-4 z-20 pointer-events-none flex flex-col gap-3.5"
+        >
           {!isGuest && (
-            <div className="pointer-events-auto">
+            <div className="pointer-events-auto" onMouseEnter={overlay.hold} onMouseLeave={overlay.release}>
               <QuotaCard />
             </div>
           )}

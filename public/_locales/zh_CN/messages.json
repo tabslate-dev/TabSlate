@@ -1811,6 +1811,9 @@
       }
     }
   },
+  "sidebar_navLabel": {
+    "message": "导航"
+  },
   "tagTreePicker_root": {
     "message": "顶级（无父级）"
   },

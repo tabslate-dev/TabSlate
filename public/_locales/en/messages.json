@@ -1811,6 +1811,9 @@
       }
     }
   },
+  "sidebar_navLabel": {
+    "message": "Navigation"
+  },
   "tagTreePicker_root": {
     "message": "Top level (no parent)"
   },

@@ -2,6 +2,8 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+/* Windows under 640px tall: too short to pin rows below the sidebar lists. */
+@custom-variant short (@media (max-height: 639px));
 
 @theme inline {
   --color-background: var(--background);
