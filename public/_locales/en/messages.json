@@ -2399,6 +2399,50 @@
   "bookmarkForm_fetchNoMetadata": {
     "message": "The page has no title, description, or cover to use."
   },
+  "dragNotice_favorited_one": {
+    "message": "Added 1 bookmark to Favorites"
+  },
+  "dragNotice_favorited_other": {
+    "message": "Added $1 bookmarks to Favorites",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "dragNotice_savedTab": {
+    "message": "Saved to $1. The tab stays open.",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "dragNotice_savedTabs": {
+    "message": "Saved $1 tabs to $2",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "dragNotice_savedTabsWithDuplicates": {
+    "message": "Saved $1 to $2; $3 were already saved",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      },
+      "3": {
+        "content": "$3"
+      }
+    }
+  },
   "actionNotice_undone": {
     "message": "Undone"
   },

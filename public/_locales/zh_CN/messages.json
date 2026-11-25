@@ -2399,6 +2399,50 @@
   "bookmarkForm_fetchNoMetadata": {
     "message": "该网页没有可用的标题、描述或封面。"
   },
+  "dragNotice_favorited_one": {
+    "message": "已收藏 1 个书签"
+  },
+  "dragNotice_favorited_other": {
+    "message": "已收藏 $1 个书签",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "dragNotice_savedTab": {
+    "message": "已保存到 $1，标签页保持打开",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "dragNotice_savedTabs": {
+    "message": "已将 $1 个标签页保存到 $2",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "dragNotice_savedTabsWithDuplicates": {
+    "message": "已保存 $1 个到 $2，$3 个已保存过",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      },
+      "3": {
+        "content": "$3"
+      }
+    }
+  },
   "actionNotice_undone": {
     "message": "已撤销"
   },
