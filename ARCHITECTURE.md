@@ -68,7 +68,8 @@ TabSlate/
 │       │   ├── section-header.tsx    # 可折叠分区标题
 │       │   ├── collection-row.tsx    # 集合行：⋯ 与右键菜单、编辑对话框
 │       │   ├── sidebar-body.tsx      # 滚动列表区 + 固定在其下方的区域（窗口高度 < 640px 时整体滚动）
-│       │   ├── sidebar-nav.tsx       # 固定的导航四行：打开的标签页与分组、收藏、归档、回收站
+│       │   ├── sidebar-nav.tsx       # 固定的导航四行：打开的标签页与分组、收藏、归档、回收站（后三行是书签的拖放目标）
+│       │   ├── droppable-zone.tsx    # 侧栏的拖放目标（收藏集行、全部书签、标签页组）；只在可执行时高亮
 │       │   ├── tags-section.tsx      # 标签分区：标签云（按使用次数排序、顶层最多 12 个）、搜索、对话框
 │       │   ├── tag-cloud-chip.tsx    # 标签云里的一个标签：筛选按钮、展开子标签按钮、右键菜单
 │       │   ├── collection-dialog.tsx
@@ -89,9 +90,11 @@ TabSlate/
 │       │   └── create-group-bar.tsx
 │       ├── group-detail/       # /groups/:groupId 路由：单个保存组详情
 │       │   └── index.tsx       # GroupDetail（标签列表、内联编辑、拖拽支持）
-│       ├── bulk-actions/       # 批量操作栏（移动、标签、收藏、归档、删除、打开、复制）与提示
+│       ├── bulk-actions/       # 批量操作栏（移动、标签、收藏、归档、删除、打开、复制）；结果提示交给 ActionNotice
 │       ├── shared/             # 跨视图复用组件：书签表单与对话框、收藏集/标签选择器、FilterableList、备注 popover、选择顺序 context、标签对话框、菜单项（menu-primitives + collection/bookmark-menu-items，⋯ 与右键共用）、duplicate-notice、active-filter-chips（书签库与收藏共用的筛选 chip 栏）
-│       ├── tabs-dnd-provider.tsx # 全局 DnD context（tab → collection/saved-group）
+│       ├── tabs-dnd-provider.tsx # 唯一的 DnD context：传感器、碰撞检测、拖拽预览与标签；经 decideDrop / executeDrop 放下
+│       ├── drag-preview.tsx    # 跟随指针的紧凑卡片与标签（纯展示）
+│       ├── action-notice.tsx   # 仪表盘唯一的浮动提示：链接、撤销、Cmd/Ctrl+Z
 │       ├── tab-row.tsx         # 单行 tab 组件（React.memo）
 │       ├── stats-cards.tsx     # 书签统计卡片
 │       ├── search-box.tsx      # 全页唯一的搜索栏（挂在顶栏）；open tabs / 书签 / 网页搜索三段下拉（网页搜索经 runWebSearch 在当前标签页交给浏览器默认搜索引擎）；collectionId 过滤；shortcut 提示
@@ -103,19 +106,19 @@ TabSlate/
 │       │   ├── index.tsx       # BookmarksContent：由 buildShelfRows 的行驱动虚拟列表；吸顶的书架标题
 │       │   ├── shelf-header.tsx # 书架标题：折叠箭头、三态复选框（CollectionSelectionCheckbox）、⋯ 菜单
 │       │   ├── droppable-band.tsx # 一行落点（DroppableBand）与落点 id（bandDropId / bandCollectionKey）
-│       │   ├── draggable-bookmark-card.tsx # 可拖拽的书签卡片
+│       │   ├── draggable-bookmark-card.tsx # 可拖拽的书签卡片；拖动已选卡片时带上整个选择（getDragIds）
 │       │   ├── shelf-highlight.tsx # 拖拽经过时的整段书架高亮（唯一读取拖拽 context 的元素）
 │       │   ├── quick-access.tsx # 常用栏：收藏书签磁贴
 │       │   ├── sponsored-card.tsx # 赞助卡片（homepageAds 中的一条）
 │       │   └── row-metrics.ts  # 滚动区留白、行高估算、常用栏容量、整段高亮的位置
 │       ├── workspace-rail.tsx  # 最左侧工作区切换轨道
-│       ├── tabs-rail.tsx       # 最右侧打开的标签页面板（248px，由顶栏开关收起）；TabsRail、RailTabRow
+│       ├── tabs-rail.tsx       # 最右侧打开的标签页面板（248px，由顶栏开关收起）；TabsRail、RailTabRow；已在书签中的标签页显示对勾，底部是拖拽提示
 │       ├── settings-dialog.tsx # 设置对话框：General（全局搜索浮层开关、导入书签等）/ Plan（套餐配额）/ Account（账户信息、删除账户）三个标签页
 │       ├── bookmark-card/      # 书签卡片
 │       │   ├── index.tsx       # BookmarkCard：variant = grid（卡片）/ list（列表行）/ gallery（画廊）
 │       │   ├── grid-card.tsx、list-card.tsx、gallery-card.tsx # 三种变体
 │       │   ├── use-bookmark-card.tsx # 三种变体共用的标签、操作与菜单
-│       │   ├── card-state.ts   # 状态样式（cardStateClassName）与选择逻辑（useCardSelection）
+│       │   ├── card-state.ts   # 状态样式（cardStateClassName）、选择逻辑（useCardSelection）与拖拽状态（useCardDragState：刚落下、被拖动）
 │       │   └── selection-badge.tsx、hover-actions.tsx、inline-tags.tsx、card-status.tsx # 多选角标、悬停操作、#标签、备注与收藏标记
 │       ├── bookmark-cover.tsx  # 画廊卡片的封面与占位图
 │       ├── favorites-content.tsx # /favorites：与书签库共用卡片、三种布局和多选；不虚拟化
@@ -130,6 +133,8 @@ TabSlate/
 │   ├── plan-store.ts       # 套餐配额状态；fetchPlan (GET /api/plan)，5 分钟 TTL；checkQuota(resource, localCount)/showQuotaAlert/incrementUsage/decrementUsage；持久化到 chrome.storage.local (key "tabslate-plan")
 │   ├── settings-store.ts   # 书签视图偏好（viewMode/sortBy）：本机 kv["bookmark-view-prefs"] + 经 /preferences 跨设备同步；本机显示偏好（display、collapsedCollectionIds、tabsRailOpen），不同步
 │   ├── content-summary-store.ts # 当前页面报给顶栏的筛选后书签数（仅内存）
+│   ├── action-notice-store.ts # 当前的浮动提示与它的撤销、计时（仅内存）
+│   ├── drag-feedback-store.ts # 拖拽中带着的书签、起拖的卡片、刚落下的书签（仅内存）
 │   └── tabs-store.ts       # Chrome 当前窗口标签页（非持久化）
 │
 ├── types/
@@ -157,6 +162,17 @@ TabSlate/
 │   ├── display-preferences.ts # 本机显示偏好：kv["content-display-prefs"] / ["collapsed-collections"] / ["tabs-rail-open"] 的校验与读写
 │   ├── shelf-rows.ts       # 书架视图的行模型：列数、预览容量、buildShelfRows（行、viewOrder、onScreenOrder）
 │   ├── virtual-range.ts    # 虚拟列表的 rangeExtractor：吸顶行与固定渲染的行
+│   ├── drag-data.ts        # 拖拽数据类型（书签、标签页、标签页分组）与 isDragData
+│   ├── drop-ids.ts         # 拖放目标 id：收藏集（侧栏与内容区）、侧栏收藏/归档/回收站、标签页组
+│   ├── drop-policy.ts      # decideDrop：每种拖放的可执行性、标签与动作（纯函数）
+│   ├── drop-execution.ts   # executeDrop：执行动作，返回提示（带撤销）与落点
+│   ├── drag-sensors.ts     # DashboardMouseSensor（移动 5px）/ DashboardTouchSensor（按住 250ms）；data-no-drag
+│   ├── drag-collision.ts   # pointerCollision：指针所在落点，缝隙 24px 以内取最近的
+│   ├── drag-overlay.ts     # 预览宽度、贴指针的 modifier、放下动画
+│   ├── undo-actions.ts     # 移动、收藏、归档、回收站、保存标签页的撤销
+│   ├── restore-target.ts   # 从回收站恢复时的目标收藏集（原处、同名、默认）
+│   ├── message-ref.ts      # 不在组件里时用的 message key 与参数，及 translateMessage
+│   ├── editable-target.ts  # isEditableTarget：键盘快捷键要让给输入框
 │   ├── bookmark-display.ts # 常用栏名称、列表日期
 │   ├── route-titles.ts     # 路由标题的 message key；哪些路由是书签列表
 │   ├── reveal-bookmark.ts  # revealBookmark(id)：切换到书签所在工作区/集合、清空筛选并高亮
@@ -168,8 +184,6 @@ TabSlate/
 │       └── tab-groups.ts   # Chrome tabGroups API 封装 + 颜色常量
 │
 ├── hooks/
-│   ├── use-tab-drag-drop.ts   # 原生 HTML drag-and-drop（tab → 书签内容区）
-│   ├── use-group-drag-drop.ts # 原生 HTML drag-and-drop（tab → 保存组详情页）
 │   ├── use-preference-sync-consent.ts   # Firefox 视图偏好同步开关的授权状态
 │   ├── use-workspace-collection-reset.ts # 所选集合不在当前工作区时回退到 "all"
 │   ├── use-highlight-deep-link.ts       # 处理 #/?highlight=<id> 深链
@@ -275,7 +289,7 @@ chrome.storage.local 不再用于跨页面数据同步。各进程通过 `chrome
 ```
 
 - `WorkspaceRail`：最左侧，工作区切换 + 主题切换
-- `BookmarksSidebar`：左侧，集合/分组/标签导航，同时是 DnD drop target
+- `BookmarksSidebar`：左侧，集合/分组/标签导航；收藏集行、全部书签、标签页组区域与固定导航的收藏/归档/回收站是拖放目标
 - 内容区与右栏由 `DashboardFrame` 组合，底色 `--canvas`，没有外框，列之间只有 1px 分隔线
 - 内容区：顶栏（56px，所有路由）、工具栏（40px，仅 `/` 与 `/favorites`）和路由页面；只有路由页面滚动
 - `TabsRail`：右侧，打开的标签页（仅桌面端 lg+）；可由顶栏开关收起，状态存 `kv["tabs-rail-open"]`
@@ -286,24 +300,15 @@ chrome.storage.local 不再用于跨页面数据同步。各进程通过 `chrome
 
 ### 1. TabsDndProvider（主 DnD context）
 - 范围：整个 newtab 应用（`tabs-dnd-provider.tsx`）
-- 用途：从 `TabsPanel` 拖 tab/tab-group → 到 `BookmarksSidebar`（保存为书签/保存组）
-- 技术：dnd-kit `DndContext`
-- Drop targets：`sidebar-collection-{id}`、`sidebar-groups`
+- 拖动来源：书签库与收藏页的书签卡片（选中时带上整个选择）、右栏的标签页、`/tabs` 页的标签页与标签页分组
+- 拖放目标（`lib/drop-ids.ts`）：内容区的书架（`content-collection-{id}#…`）、侧栏收藏集行（`sidebar-collection-{id}`）、侧栏收藏/归档/回收站（`sidebar-nav-favorites|archive|trash`）、侧栏标签页组区域（`sidebar-groups`）、`/tabs` 的浏览器分组（`group-drop-{id}`）、已保存的标签页组（`saved-group-{id}`）
+- 规则：`decideDrop`（`lib/drop-policy.ts`）决定每种组合能否放下、标签和动作；`executeDrop`（`lib/drop-execution.ts`）执行并给出提示、撤销与落点
+- 技术：dnd-kit `DndContext`；`DashboardMouseSensor`（移动 5px）与 `DashboardTouchSensor`（按住 250ms）；`pointerCollision`；`DragOverlay` 显示 `DragPreview`
 
 ### 2. GroupsPanel 内部 DnD
 - 范围：仅 `GroupsPanel` 组件内部
 - 用途：从左侧 open tabs 列表拖 tab → 到右侧 saved groups
 - 技术：独立的 dnd-kit `DndContext`（不与外层 context 共享）
-
-### 3. HTML5 原生拖拽（use-tab-drag-drop）
-- 范围：`TabsRail` → `BookmarksContent`
-- 用途：从右侧标签页轨道拖 tab 到书签内容区，含重复检测与高亮
-- 技术：原生 `draggable` + `dragover` 事件，MIME type `application/tabslate-tab`
-
-### 4. HTML5 原生拖拽（use-group-drag-drop）
-- 范围：`TabsRail` → `GroupDetail`
-- 用途：从右侧标签页轨道拖 tab 到保存组详情页
-- 技术：与 system 3 相同 MIME type，drop 后调用 `addTabToGroup()`（自动去重）
 
 ## Chrome 扩展事件流
 
