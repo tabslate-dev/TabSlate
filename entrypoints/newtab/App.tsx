@@ -1,17 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { HashRouter, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import { HashRouter, Route, Routes, useLocation } from "react-router-dom";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TabsDndProvider } from "@/components/dashboard/tabs-dnd-provider";
 import { WorkspaceRail } from "@/components/dashboard/workspace-rail";
 import { BookmarksSidebar } from "@/components/dashboard/sidebar";
-import { BookmarksHeader } from "@/components/dashboard/header";
+import { DashboardFrame } from "@/components/dashboard/dashboard-frame";
 import { BookmarksContent } from "@/components/dashboard/content";
 import { FavoritesContent } from "@/components/dashboard/favorites-content";
 import { ArchiveContent } from "@/components/dashboard/archive-content";
 import { TrashContent } from "@/components/dashboard/trash-content";
 import { TabsPanel } from "@/components/dashboard/tabs-panel";
 import { GroupDetail } from "@/components/dashboard/group-detail";
-import { TabsRail } from "@/components/dashboard/tabs-rail";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { useBookmarksStore } from "@/store/bookmarks-store";
 import { useWorkspaceStore } from "@/store/workspace-store";
@@ -168,24 +167,6 @@ function PageTracker() {
   return null;
 }
 
-const ROUTE_TITLES: Record<string, string> = {
-  "/favorites": "Favorites",
-  "/archive": "Archive",
-  "/trash": "Trash",
-  "/tabs": "Open Tabs",
-  "/groups": "Groups",
-};
-
-function useRouteTitle(): string | undefined {
-  const { pathname } = useLocation();
-
-  if (pathname.startsWith("/groups/")) {
-    return "Groups";
-  }
-
-  return ROUTE_TITLES[pathname];
-}
-
 function Layout({
   syncStatus,
   syncErrorMessage,
@@ -195,8 +176,6 @@ function Layout({
   syncErrorMessage?: string | null;
   onForceSync: () => void;
 }) {
-  const title = useRouteTitle();
-
   return (
     <div className="flex h-svh overflow-hidden bg-sidebar">
       {/* Far-left workspace rail */}
@@ -214,19 +193,7 @@ function Layout({
         >
           <BookmarksSidebar syncStatus={syncStatus} syncErrorMessage={syncErrorMessage} onForceSync={onForceSync} />
 
-          {/* Content area: use h-svh directly so height is always definite */}
-          <div className="flex flex-1 h-svh overflow-hidden lg:p-2 lg:gap-2 min-w-0">
-            {/* Center content card */}
-            <div className="flex-1 flex flex-col lg:border lg:rounded-lg bg-background overflow-hidden min-w-0">
-              <BookmarksHeader title={title} />
-              <Outlet />
-            </div>
-
-            {/* Right open-tabs rail */}
-            <div className="hidden lg:flex lg:rounded-lg lg:border overflow-hidden shrink-0">
-              <TabsRail />
-            </div>
-          </div>
+          <DashboardFrame />
         </SidebarProvider>
       </div>
     </div>
