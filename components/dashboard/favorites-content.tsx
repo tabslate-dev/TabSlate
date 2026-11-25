@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Heart } from "lucide-react";
-import { BookmarkCard } from "@/components/dashboard/bookmark-card";
 import { BulkActionBar } from "@/components/dashboard/bulk-actions";
+import { DraggableBookmarkCard } from "@/components/dashboard/content/draggable-bookmark-card";
 import { CONTENT_PADDING_BOTTOM, CONTENT_PADDING_TOP } from "@/components/dashboard/content/row-metrics";
 import { ActiveFilterChips } from "@/components/dashboard/shared/active-filter-chips";
 import { SelectionOrdersProvider } from "@/components/dashboard/shared/selection-orders";
@@ -102,7 +102,13 @@ export function FavoritesContent() {
               }
             >
               {favoriteBookmarks.map((bookmark) => (
-                <BookmarkCard key={bookmark.id} bookmark={bookmark} variant={viewMode} compact={compact} />
+                <DraggableBookmarkCard
+                  key={bookmark.id}
+                  bookmark={bookmark}
+                  variant={viewMode}
+                  compact={compact}
+                  isHighlighted={false}
+                />
               ))}
             </div>
           )}

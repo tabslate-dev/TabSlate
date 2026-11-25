@@ -111,3 +111,13 @@ test("without favourites it shows the empty state and no grid", () => {
   expect(document.querySelector("[data-favorites-grid]")).toBeNull();
   expect(useContentSummaryStore.getState().visibleCount).toBe(0);
 });
+
+test("each favourite can be dragged, to a collection or to the sidebar", () => {
+  renderPage();
+  const draggables = Array.from(grid().children);
+  expect(draggables).toHaveLength(3);
+  for (const draggable of draggables) {
+    expect(draggable.getAttribute("aria-roledescription")).toBe("draggable");
+    expect(draggable.querySelector("[data-bookmark-id]")).not.toBeNull();
+  }
+});
