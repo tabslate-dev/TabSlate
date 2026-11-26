@@ -48,13 +48,13 @@ function saveTabs(action: Extract<DropAction, { type: "save-tabs" }>, t: Transla
     seq: 0,
   }));
   useBookmarksStore.getState().addBookmarks(created);
-  highlightDuplicates(action.duplicates);
   // Over the bookmark quota nothing is written and the quota alert explains why.
   const active = useBookmarksStore.getState().bookmarks;
   const saved = created.filter((bookmark) => active.has(bookmark.id)).map((bookmark) => bookmark.id);
   if (saved.length === 0) {
     return NOTHING;
   }
+  highlightDuplicates(action.duplicates);
   const skipped = action.duplicates.tabIds.length;
   const message = skipped > 0
     ? t("dragNotice_savedTabsWithDuplicates", [String(saved.length), action.collectionName, String(skipped)])

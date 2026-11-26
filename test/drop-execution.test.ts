@@ -55,7 +55,7 @@ beforeEach(() => {
   for (const call of [...Object.values(tabsCalls), ...Object.values(groupsCalls)]) {
     call.mockClear();
   }
-  usePlanStore.setState({ limits: null, usage: null });
+  usePlanStore.setState({ limits: null, usage: null, quotaAlert: null });
   app.useWorkspaceStore.setState({
     activeWorkspaceId: "home",
     workspaces: [makeWorkspace("home")],
@@ -63,6 +63,7 @@ beforeEach(() => {
       makeCollection("reading", "home", { name: "Reading", isDefault: true }),
       makeCollection("projects", "home", { name: "Projects", position: 1 }),
     ],
+    highlightedCollectionIds: [],
   });
   seed([
     makeBookmark("a", { collectionId: "reading" }),
@@ -131,6 +132,16 @@ describe("bookmark drops", () => {
 describe("tab drops", () => {
   const newTab = { id: 1, title: "New", url: "https://example.com/new", favIconUrl: "" };
   const noDuplicates = { tabIds: [], collectionIds: [], firstBookmarkId: null };
+  // A tab group with one new tab (`newTab`) and one tab that bookmark "c" already covers.
+  const oneSaved = { tabIds: [3], collectionIds: ["projects"], firstBookmarkId: "c" };
+
+  /** The plan allows 3 bookmarks and `used` of them are taken; the library holds 3, so 3 leaves no room. */
+  function setBookmarkUsage(used: number): void {
+    usePlanStore.setState({
+      limits: { max_bookmarks: 3, max_collections: -1, max_tags: -1, max_workspaces: -1, max_saved_groups: -1, trash_grace_days: 0 },
+      usage: { bookmarks: used, collections: 0, tags: 0, workspaces: 0, saved_groups: 0 },
+    });
+  }
 
   test("saving a tab creates a bookmark, keeps the tab and can be undone into the trash", async () => {
     const result = run({ type: "save-tabs", tabs: [newTab], collectionId: "projects", collectionName: "Projects", duplicates: noDuplicates });
@@ -168,6 +179,28 @@ describe("tab drops", () => {
     const result = run({ type: "save-tabs", tabs: [newTab], collectionId: "reading", collectionName: "Reading", duplicates: noDuplicates });
     expect(result).toEqual({ changed: false, notice: null, landedIds: [], landedCollectionId: null });
     expect(app.useBookmarksStore.getState().bookmarks.size).toBe(3);
+  });
+
+  test("over the bookmark quota the tabs that are already bookmarks are not pointed at either", () => {
+    setBookmarkUsage(3);
+    const result = run({ type: "save-tabs", tabs: [newTab], collectionId: "reading", collectionName: "Reading", duplicates: oneSaved });
+    expect(result).toEqual({ changed: false, notice: null, landedIds: [], landedCollectionId: null });
+    // The save was attempted and refused: the quota alert is the only feedback.
+    expect(usePlanStore.getState().quotaAlert).toEqual({ resource: "bookmark", limit: 3 });
+    expect(tabsCalls.setHighlightedTabs).not.toHaveBeenCalled();
+    expect(app.useWorkspaceStore.getState().highlightedCollectionIds).toEqual([]);
+    expect(app.useBookmarksStore.getState().highlightedBookmarkId).toBeNull();
+  });
+
+  test("under the bookmark quota the tabs that are already bookmarks are pointed at", () => {
+    setBookmarkUsage(2);
+    const result = run({ type: "save-tabs", tabs: [newTab], collectionId: "reading", collectionName: "Reading", duplicates: oneSaved });
+    expect(result.changed).toBe(true);
+    expect(result.notice?.message).toBe("dragNotice_savedTabsWithDuplicates[1,Reading,1]");
+    expect(usePlanStore.getState().quotaAlert).toBeNull();
+    expect(tabsCalls.setHighlightedTabs).toHaveBeenCalledWith([3]);
+    expect(app.useWorkspaceStore.getState().highlightedCollectionIds).toEqual(["projects"]);
+    expect(app.useBookmarksStore.getState().highlightedBookmarkId).toBe("c");
   });
 
   test("a tab that is already a bookmark is pointed at, not saved", () => {
