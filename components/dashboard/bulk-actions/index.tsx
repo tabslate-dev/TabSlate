@@ -198,7 +198,7 @@ export function BulkActionBar() {
           <div
             role="toolbar"
             aria-label={t("bulkActions_toolbarLabel")}
-            aria-hidden={dragging || undefined}
+            inert={dragging}
             className={cn(
               "flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border bg-popover p-1.5 text-popover-foreground shadow-lg",
               !dragging && "pointer-events-auto",

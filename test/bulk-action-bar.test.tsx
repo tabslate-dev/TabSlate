@@ -247,6 +247,25 @@ describe("BulkActionBar", () => {
     expect(getBySelector('[role="toolbar"]').className).toContain("pointer-events-auto");
   });
 
+  test("the toolbar is inert rather than aria-hidden while a drag is under way", () => {
+    select("a");
+    const toolbar = () => getBySelector('[role="toolbar"]');
+    expect(toolbar().hasAttribute("inert")).toBe(false);
+    expect(toolbar().hasAttribute("aria-hidden")).toBe(false);
+
+    act(() => {
+      useDragFeedbackStore.getState().startDrag(["a"], "a");
+    });
+    expect(toolbar().hasAttribute("inert")).toBe(true);
+    expect(toolbar().hasAttribute("aria-hidden")).toBe(false);
+
+    act(() => {
+      useDragFeedbackStore.getState().endDrag();
+    });
+    expect(toolbar().hasAttribute("inert")).toBe(false);
+    expect(toolbar().hasAttribute("aria-hidden")).toBe(false);
+  });
+
   test("the close button clears the selection", () => {
     select("a", "b");
     click(getBySelector('[aria-label="bulkActions_clear"]'));
