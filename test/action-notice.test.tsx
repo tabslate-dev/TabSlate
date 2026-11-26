@@ -178,6 +178,54 @@ describe("ActionNotice", () => {
     expect(getBySelector('[role="status"]').textContent).toContain("Undone");
   });
 
+  // bun fails a test that leaves an unhandled rejection behind, so the tests below guard against that as well.
+  test("Undo that rejects shows an error notice that offers no undo", async () => {
+    const undo = mock(async () => {
+      throw new Error("IndexedDB read failed");
+    });
+    renderNotice();
+    show({ tone: "success", message: "Archived", undo });
+    await act(async () => {
+      click(getBySelector("[data-notice-undo]"));
+    });
+    expect(undo).toHaveBeenCalledTimes(1);
+    const notice = getBySelector('[role="status"]');
+    expect(notice.textContent).toContain("actionNotice_undoFailed");
+    expect(notice.className).toContain("text-destructive");
+    expect(notice.querySelector("[data-notice-undo]")).toBeNull();
+  });
+
+  test("Cmd or Ctrl+Z reports an undo that rejects and does not run it again", async () => {
+    const undo = mock(async () => {
+      throw new Error("IndexedDB write failed");
+    });
+    renderNotice();
+    show({ tone: "success", message: "Moved", undo });
+
+    await act(async () => {
+      pressKey(document.body, "z", { metaKey: true, ctrlKey: true });
+    });
+    expect(getBySelector('[role="status"]').textContent).toContain("actionNotice_undoFailed");
+
+    await act(async () => {
+      pressKey(document.body, "z", { metaKey: true, ctrlKey: true });
+    });
+    expect(undo).toHaveBeenCalledTimes(1);
+  });
+
+  test("an undo that throws before it returns is reported too", async () => {
+    const undo = mock(() => {
+      throw new Error("not a promise");
+    });
+    renderNotice();
+    show({ tone: "success", message: "Moved", undo });
+    await act(async () => {
+      click(getBySelector("[data-notice-undo]"));
+    });
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(getBySelector('[role="status"]').textContent).toContain("actionNotice_undoFailed");
+  });
+
   test("keyboard focus on the notice holds it", async () => {
     renderNotice();
     show({ tone: "success", message: "Moved", undo: () => ({ tone: "success", message: "Undone" }) });

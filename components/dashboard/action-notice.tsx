@@ -13,6 +13,8 @@ import { useActionNoticeStore } from "@/store/action-notice-store";
  * mounted once by TabsDndProvider. A notice belongs to the page that raised
  * it: it goes away when the route changes. While it offers an undo, Cmd+Z on
  * macOS and Ctrl+Z elsewhere trigger it, unless the key is typed in a field.
+ * An undo that throws or rejects is reported with an error notice, which does
+ * not offer the undo again.
  */
 export function ActionNotice() {
   const { t } = useTranslation();
@@ -32,8 +34,12 @@ export function ActionNotice() {
     if (!undo) {
       return;
     }
-    show(await undo());
-  }, [takeUndo, show]);
+    try {
+      show(await undo());
+    } catch {
+      show({ tone: "error", message: t("actionNotice_undoFailed") });
+    }
+  }, [takeUndo, show, t]);
 
   const hasUndo = notice?.undo !== undefined;
   React.useEffect(() => {

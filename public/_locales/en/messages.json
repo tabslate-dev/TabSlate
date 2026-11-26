@@ -2609,6 +2609,9 @@
   "actionNotice_undo": {
     "message": "Undo"
   },
+  "actionNotice_undoFailed": {
+    "message": "Undo failed"
+  },
   "bookmarkCard_moveTo": {
     "message": "Move to…"
   }

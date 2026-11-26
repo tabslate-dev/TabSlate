@@ -2609,6 +2609,9 @@
   "actionNotice_undo": {
     "message": "撤销"
   },
+  "actionNotice_undoFailed": {
+    "message": "撤销失败"
+  },
   "bookmarkCard_moveTo": {
     "message": "移动到…"
   }
