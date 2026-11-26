@@ -88,18 +88,20 @@ export const TagCloudChip = React.memo(function TagCloudChip({
     onToggleExpand(tag.id);
   };
 
+  // The whole chip, arrow included, is the menu trigger. The tooltip content stays outside it: it renders
+  // in a portal, but React events still bubble to the trigger, so a right-click on the hint would open the menu.
   return (
-    <span
-      data-tag-chip={tag.id}
-      className={cn(
-        "inline-flex max-w-full items-stretch rounded-md text-xs font-medium transition-colors",
-        selected ? "bg-primary text-primary-foreground" : tag.color,
-      )}
-    >
-      <Tooltip delayDuration={1000}>
-        <ContextMenu>
-          <TooltipTrigger asChild>
-            <ContextMenuTrigger asChild>
+    <Tooltip delayDuration={1000}>
+      <ContextMenu>
+        <ContextMenuTrigger asChild>
+          <span
+            data-tag-chip={tag.id}
+            className={cn(
+              "inline-flex max-w-full items-stretch rounded-md text-xs font-medium transition-colors",
+              selected ? "bg-primary text-primary-foreground" : tag.color,
+            )}
+          >
+            <TooltipTrigger asChild>
               <button
                 type="button"
                 data-tag-id={tag.id}
@@ -118,62 +120,62 @@ export const TagCloudChip = React.memo(function TagCloudChip({
                   {count}
                 </span>
               </button>
-            </ContextMenuTrigger>
-          </TooltipTrigger>
-          <ContextMenuContent>
-            <ContextMenuItem disabled={depth >= DEEPEST_PARENT_DEPTH} onSelect={() => onNewChild(tag)}>
-              <FolderPlus className="size-4" />
-              {t("tagMenu_newChild")}
-            </ContextMenuItem>
-            <ContextMenuItem onSelect={() => onMove(tag)}>
-              <Move className="size-4" />
-              {t("tagMenu_move")}
-            </ContextMenuItem>
-            <ContextMenuItem onSelect={() => onMerge(tag)}>
-              <Split className="size-4" />
-              {t("tagMenu_merge")}
-            </ContextMenuItem>
-            <ContextMenuSeparator />
-            <ContextMenuItem onSelect={() => onEdit(tag)}>
-              <Pencil className="size-4" />
-              {t("tagMenu_rename")}
-            </ContextMenuItem>
-            <ContextMenuSub>
-              <ContextMenuSubTrigger>
-                <Palette className="size-4" />
-                {t("tagMenu_color")}
-              </ContextMenuSubTrigger>
-              <ContextMenuSubContent>
-                {TAG_COLORS.map((color, index) => (
-                  <ContextMenuItem key={color} onSelect={() => onColorChange(tag.id, color)}>
-                    <span className={cn("size-3 rounded-full", swatchClass(color))} />
-                    {t("tagDialog_colorOption", [String(index + 1)])}
-                    {tag.color === color && <Check className="ml-auto size-4" />}
-                  </ContextMenuItem>
-                ))}
-              </ContextMenuSubContent>
-            </ContextMenuSub>
-            <ContextMenuSeparator />
-            <ContextMenuItem variant="destructive" onSelect={() => onDelete(tag)}>
-              <Trash2 className="size-4" />
-              {t("tagMenu_delete")}
-            </ContextMenuItem>
-          </ContextMenuContent>
-        </ContextMenu>
-        <TooltipContent side="top">{t("sidebar_tagRightClickHint")}</TooltipContent>
-      </Tooltip>
+            </TooltipTrigger>
 
-      {hasChildren && (
-        <button
-          type="button"
-          aria-label={t(expanded ? "tagTree_collapseTag" : "tagTree_expandTag", [tag.name])}
-          aria-expanded={expanded}
-          onClick={handleToggleExpand}
-          className="-ml-1 flex w-5 shrink-0 items-center justify-center rounded-r-md opacity-70 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <ChevronRight className={cn("size-3 transition-transform", expanded && "rotate-90")} />
-        </button>
-      )}
-    </span>
+            {hasChildren && (
+              <button
+                type="button"
+                aria-label={t(expanded ? "tagTree_collapseTag" : "tagTree_expandTag", [tag.name])}
+                aria-expanded={expanded}
+                onClick={handleToggleExpand}
+                className="-ml-1 flex w-5 shrink-0 items-center justify-center rounded-r-md opacity-70 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <ChevronRight className={cn("size-3 transition-transform", expanded && "rotate-90")} />
+              </button>
+            )}
+          </span>
+        </ContextMenuTrigger>
+        <ContextMenuContent>
+          <ContextMenuItem disabled={depth >= DEEPEST_PARENT_DEPTH} onSelect={() => onNewChild(tag)}>
+            <FolderPlus className="size-4" />
+            {t("tagMenu_newChild")}
+          </ContextMenuItem>
+          <ContextMenuItem onSelect={() => onMove(tag)}>
+            <Move className="size-4" />
+            {t("tagMenu_move")}
+          </ContextMenuItem>
+          <ContextMenuItem onSelect={() => onMerge(tag)}>
+            <Split className="size-4" />
+            {t("tagMenu_merge")}
+          </ContextMenuItem>
+          <ContextMenuSeparator />
+          <ContextMenuItem onSelect={() => onEdit(tag)}>
+            <Pencil className="size-4" />
+            {t("tagMenu_rename")}
+          </ContextMenuItem>
+          <ContextMenuSub>
+            <ContextMenuSubTrigger>
+              <Palette className="size-4" />
+              {t("tagMenu_color")}
+            </ContextMenuSubTrigger>
+            <ContextMenuSubContent>
+              {TAG_COLORS.map((color, index) => (
+                <ContextMenuItem key={color} onSelect={() => onColorChange(tag.id, color)}>
+                  <span className={cn("size-3 rounded-full", swatchClass(color))} />
+                  {t("tagDialog_colorOption", [String(index + 1)])}
+                  {tag.color === color && <Check className="ml-auto size-4" />}
+                </ContextMenuItem>
+              ))}
+            </ContextMenuSubContent>
+          </ContextMenuSub>
+          <ContextMenuSeparator />
+          <ContextMenuItem variant="destructive" onSelect={() => onDelete(tag)}>
+            <Trash2 className="size-4" />
+            {t("tagMenu_delete")}
+          </ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenu>
+      <TooltipContent side="top">{t("sidebar_tagRightClickHint")}</TooltipContent>
+    </Tooltip>
   );
 });

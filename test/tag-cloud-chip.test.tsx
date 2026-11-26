@@ -1,6 +1,6 @@
 // @ts-expect-error Bun provides this test module at runtime.
 import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
-import { createElement } from "react";
+import { act, createElement } from "react";
 import { createModuleReplacer } from "./helpers/module-replacer";
 import {
   click,
@@ -11,6 +11,7 @@ import {
   rightClick,
   setupDom,
   teardownDom,
+  wait,
   type AppModules,
   type RenderResult,
 } from "./helpers/dom-environment";
@@ -137,5 +138,36 @@ describe("TagCloudChip", () => {
     expect(getByText("tagMenu_newChild").getAttribute("aria-disabled")).toBe("true");
     click(getByText("tagMenu_rename"));
     expect(handlers.onEdit).toHaveBeenCalledWith(frontend);
+  });
+
+  test("right-clicking the expand arrow opens the same tag menu", () => {
+    renderChip({ hasChildren: true });
+    rightClick(getBySelector('[aria-label="tagTree_expandTag[Frontend]"]'));
+    expect(getBySelector('[role="menu"]')).toBeTruthy();
+    click(getByText("tagMenu_rename"));
+    expect(handlers.onEdit).toHaveBeenCalledWith(frontend);
+  });
+
+  test("left-clicking the expand arrow only toggles the children", () => {
+    renderChip({ hasChildren: true });
+    click(getBySelector('[aria-label="tagTree_expandTag[Frontend]"]'));
+    expect(handlers.onToggleExpand).toHaveBeenCalledTimes(1);
+    expect(handlers.onToggleExpand).toHaveBeenCalledWith("frontend");
+    expect(handlers.onSelect).not.toHaveBeenCalled();
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+  });
+
+  test("right-clicking the hint does not open the tag menu", async () => {
+    renderChip({ hasChildren: true });
+    // Radix returns focus in a timer after a menu closes; let an earlier test's timer run before moving focus.
+    await wait(0);
+    await act(async () => {
+      selectButton().focus();
+    });
+    const hint = getBySelector('[role="tooltip"]');
+    await act(async () => {
+      hint.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: 8, clientY: 8 }));
+    });
+    expect(document.querySelector('[role="menu"]')).toBeNull();
   });
 });
