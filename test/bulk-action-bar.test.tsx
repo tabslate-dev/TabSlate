@@ -1,9 +1,9 @@
 // @ts-expect-error Bun provides this test module at runtime.
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from "bun:test";
 import { act, createElement } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { createModuleReplacer, importFresh } from "./helpers/module-replacer";
-import { click, getBySelector, getByText, installAppModules, render, setupDom, teardownDom, wait, type AppModules, type RenderResult } from "./helpers/dom-environment";
+import { click, getBySelector, getByText, installAppModules, render, setupDom, teardownDom, type AppModules, type RenderResult } from "./helpers/dom-environment";
 import { bookmarkMap, countsByCollection, makeBookmark, makeCollection, makeWorkspace } from "./helpers/library-fixtures";
 
 const replacer = createModuleReplacer();
@@ -39,7 +39,7 @@ beforeAll(async () => {
   ({ ActionNotice } = await import("@/components/dashboard/action-notice"));
   ({ useDragFeedbackStore } = await import("@/store/drag-feedback-store"));
   ({ ACTION_NOTICE_DURATIONS: noticeDurations } = await import("@/store/action-notice-store"));
-  // Archive and Delete now offer an undo; keep their notices at three seconds so the timing test stays short.
+  // Archive and Delete offer an undo, so their notices last `undo` ms. Pin it: the timing test's numbers assume three seconds.
   originalUndoDuration = noticeDurations.undo;
   noticeDurations.undo = 3000;
   ({ BulkActionBar } = await importFresh<typeof import("@/components/dashboard/bulk-actions")>("components/dashboard/bulk-actions/index.tsx"));
@@ -95,18 +95,33 @@ function select(...ids: string[]): void {
 const selected = () => [...useSelectionStore.getState().selectedIds].sort();
 const bookmark = (id: string) => app.useBookmarksStore.getState().bookmarks.get(id);
 
+/** Moves the fake clock forward and renders whatever the timers changed. */
+function advance(ms: number): void {
+  act(() => {
+    jest.advanceTimersByTime(ms);
+  });
+}
+
 describe("BulkActionBar", () => {
-  test("a replacement notice stays for its own three seconds after the toolbar disappears", async () => {
-    select("a");
-    click(getByText("bulkActions_archive"));
-    await wait(1000);
-    select("b");
-    click(getByText("bulkActions_delete"));
-    expect(document.querySelector('[role="toolbar"]')).toBeNull();
-    await wait(2150);
-    expect(getBySelector('[role="status"]').textContent).toContain("bulkActions_trashedOne");
-    await wait(1000);
-    expect(document.querySelector('[role="status"]')).toBeNull();
+  test("a replacement notice stays for its own three seconds after the toolbar disappears", () => {
+    // A fake clock makes the 150 ms margins around the two deadlines exact and avoids 4 s of real waiting near Bun's 5 s test limit.
+    jest.useFakeTimers();
+    try {
+      select("a");
+      click(getByText("bulkActions_archive"));
+      advance(1000);
+      select("b");
+      click(getByText("bulkActions_delete"));
+      expect(document.querySelector('[role="toolbar"]')).toBeNull();
+      // 2150 ms after the replacement, 150 ms past the first notice's three seconds.
+      advance(2150);
+      expect(getBySelector('[role="status"]').textContent).toContain("bulkActions_trashedOne");
+      // 3150 ms after the replacement, 150 ms past its own three seconds.
+      advance(1000);
+      expect(document.querySelector('[role="status"]')).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   test("unmounting removes a notice and does not carry it into a new view", async () => {
