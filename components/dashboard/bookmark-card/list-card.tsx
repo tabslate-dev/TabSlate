@@ -85,7 +85,7 @@ export function ListCard({ bookmark, isHighlighted }: ListCardProps) {
           </span>
           <span
             data-card-date=""
-            className="hidden w-[60px] shrink-0 truncate text-right text-xs text-muted-foreground @min-[560px]/content:block"
+            className="hidden w-24 shrink-0 truncate text-right text-xs text-muted-foreground @min-[560px]/content:block"
           >
             {date}
           </span>

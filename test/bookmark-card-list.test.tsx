@@ -69,7 +69,9 @@ test("a list row is one 36px line: circle, icon, title, tags, status, host and d
   expect(card.querySelector('[aria-label="bookmarkCard_isFavorite"]')).not.toBeNull();
   expect(card.querySelector("[data-card-host]")?.textContent).toBe("site.example.com");
   expect(card.querySelector("[data-card-host]")?.getAttribute("title")).toBe("https://www.site.example.com/a/b");
-  expect(card.querySelector("[data-card-date]")?.textContent).toBe("Jan 2");
+  expect(card.querySelector("[data-card-date]")?.textContent).toBe("Jan 2, 2020");
+  // 96px: room for the widest dates with a year, "May 30, 2025" and "2025年10月30日".
+  expect(card.querySelector("[data-card-date]")?.className).toContain("w-24");
 });
 
 test("the host hides below 720px of scroll width and the date below 560px", () => {
@@ -85,7 +87,7 @@ test("the host hides below 720px of scroll width and the date below 560px", () =
 test("the date is the edit time when the list is ordered by update time", () => {
   app.useBookmarksStore.setState({ sortBy: "updated-newest" });
   const card = renderRow(row);
-  expect(card.querySelector("[data-card-date]")?.textContent).toBe("Jun 15");
+  expect(card.querySelector("[data-card-date]")?.textContent).toBe("Jun 15, 2021");
 });
 
 test("a bookmark without a creation time shows no date", () => {

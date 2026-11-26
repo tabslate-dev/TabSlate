@@ -35,9 +35,16 @@ describe("formatListDate", () => {
     expect(formatListDate(at(2026, 10, 19), now, "en-US")).toBe("6 days ago");
   });
 
-  test("shows the month and day for anything older", () => {
+  test("shows the month and day for anything older in the same year", () => {
     expect(formatListDate(at(2026, 10, 18), now, "en-US")).toBe("Nov 18");
-    expect(formatListDate(at(2025, 0, 2), now, "en-US")).toBe("Jan 2");
+    expect(formatListDate(at(2026, 0, 2), now, "en-US")).toBe("Jan 2");
+  });
+
+  test("adds the year when the date is not in the current year", () => {
+    expect(formatListDate(at(2025, 10, 18), now, "en-US")).toBe("Nov 18, 2025");
+    const chinese = formatListDate(at(2025, 10, 18), now, "zh-CN");
+    expect(chinese).toContain("2025");
+    expect(chinese).toContain("11月18日");
   });
 
   test("shows the month and day for a time in the future", () => {
