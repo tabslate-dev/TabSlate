@@ -17,6 +17,10 @@ export interface CardVisualState {
 
 const HIGHLIGHTED_CLASSES =
   "ring-2 ring-amber-500 shadow-[0_0_15px_rgba(245,158,11,0.3)] bg-amber-50/50 dark:ring-amber-400 dark:shadow-[0_0_20px_rgba(251,191,36,0.2)] dark:bg-amber-950/20 animate-pulse-subtle";
+// A card deepens its shadow on hover and a list row tints its background; the highlight restates its own glow and tint there.
+const HIGHLIGHTED_CARD_HOVER_CLASSES =
+  "hover:shadow-[0_0_15px_rgba(245,158,11,0.3)] dark:hover:shadow-[0_0_20px_rgba(251,191,36,0.2)]";
+const HIGHLIGHTED_ROW_HOVER_CLASSES = "hover:bg-amber-50/50 dark:hover:bg-amber-950/20";
 const SELECTED_CARD_CLASSES =
   "bg-[color-mix(in_oklab,var(--selection)_6%,var(--card))] shadow-[0_0_0_1.5px_var(--selection)] hover:shadow-[0_0_0_1.5px_var(--selection)] dark:shadow-[0_0_0_1.5px_var(--selection)] dark:hover:shadow-[0_0_0_1.5px_var(--selection)]";
 const SELECTED_ROW_CLASSES = "bg-selection/10 hover:bg-selection/10";
@@ -35,6 +39,7 @@ export const CARD_SURFACE_CLASSES =
 export function cardStateClassName(state: CardVisualState, surface: "card" | "row"): string {
   return cn(
     state.highlighted && HIGHLIGHTED_CLASSES,
+    state.highlighted && (surface === "card" ? HIGHLIGHTED_CARD_HOVER_CLASSES : HIGHLIGHTED_ROW_HOVER_CLASSES),
     state.selected && (surface === "card" ? SELECTED_CARD_CLASSES : SELECTED_ROW_CLASSES),
     state.landed && (surface === "card" ? LANDED_CARD_CLASSES : LANDED_ROW_CLASSES),
     state.dragSource && "opacity-40",

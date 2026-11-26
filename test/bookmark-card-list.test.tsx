@@ -114,3 +114,16 @@ test("a highlighted row keeps the amber ring", () => {
   expect(card.className).toContain("ring-2");
   expect(card.querySelector('[role="checkbox"]')).toBeNull();
 });
+
+test("a highlighted row keeps its amber tint while hovered, in both themes", () => {
+  view = render(app, createElement(BookmarkCard, { bookmark: row, variant: "list", isHighlighted: true }));
+  const classes = getBySelector('[data-bookmark-id="row"]').className.split(" ");
+  // The row tints on hover; the amber tint must be the only hover background left.
+  expect(classes.filter((name) => name.startsWith("hover:bg-"))).toEqual(["hover:bg-amber-50/50"]);
+  expect(classes.filter((name) => name.startsWith("dark:hover:bg-"))).toEqual(["dark:hover:bg-amber-950/20"]);
+
+  // Only the highlight replaces the hover tint: a plain row keeps it.
+  view.unmount();
+  view = render(app, createElement(BookmarkCard, { bookmark: row, variant: "list" }));
+  expect(getBySelector('[data-bookmark-id="row"]').className).toContain("hover:bg-foreground/5");
+});

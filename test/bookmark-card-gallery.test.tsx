@@ -127,3 +127,14 @@ test("a highlighted card keeps the amber ring", () => {
   view = render(app, createElement(BookmarkCard, { bookmark: covered, variant: "grid", isHighlighted: true }));
   expect(getBySelector('[data-bookmark-id="covered"]').className).toContain("ring-2");
 });
+
+test("a highlighted card keeps its amber glow while hovered, in both themes", () => {
+  for (const variant of ["grid", "gallery"] as const) {
+    view?.unmount();
+    view = render(app, createElement(BookmarkCard, { bookmark: covered, variant, isHighlighted: true }));
+    const classes = getBySelector('[data-bookmark-id="covered"]').className.split(" ");
+    // The card surface deepens its shadow on hover; the glow must be the only hover shadow left.
+    expect(classes.filter((name) => name.startsWith("hover:shadow-"))).toEqual(["hover:shadow-[0_0_15px_rgba(245,158,11,0.3)]"]);
+    expect(classes.filter((name) => name.startsWith("dark:hover:shadow-"))).toEqual(["dark:hover:shadow-[0_0_20px_rgba(251,191,36,0.2)]"]);
+  }
+});
