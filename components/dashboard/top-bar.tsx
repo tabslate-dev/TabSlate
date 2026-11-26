@@ -69,10 +69,13 @@ export function DashboardTopBar() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const selectedCollection = useBookmarksStore((s) => s.selectedCollection);
-  const collectionName = useWorkspaceStore((s) =>
-    selectedCollection === "all"
+  const collections = useWorkspaceStore((s) => s.collections);
+  const collectionName = React.useMemo(
+    () => selectedCollection === "all"
       ? null
-      : (s.collections.find((collection) => collection.id === selectedCollection)?.name ?? null));
+      : (collections.find((collection) => collection.id === selectedCollection)?.name ?? null),
+    [collections, selectedCollection],
+  );
   const visibleCount = useContentSummaryStore((s) => s.visibleCount);
   const tabsRailOpen = useSettingsStore((s) => s.tabsRailOpen);
   const setTabsRailOpen = useSettingsStore((s) => s.setTabsRailOpen);
