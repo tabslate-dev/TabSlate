@@ -192,6 +192,14 @@ describe("buildShelfRows in the all-bookmarks view", () => {
     expect(result.headerIndexes).toEqual([2]);
     expect(result.ranges.get("a")).toEqual({ first: 2, last: 3 });
   });
+
+  test("a collection of a million bookmarks does not overflow the call arguments", () => {
+    const count = 1_000_000;
+    const result = buildShelfRows(input({ groups: [shelf("big", count)] }));
+    expect(result.viewOrder).toHaveLength(count);
+    expect(result.viewOrder[0]).toBe("big-1");
+    expect(result.viewOrder[count - 1]).toBe(`big-${count}`);
+  });
 });
 
 describe("buildShelfRows for one collection", () => {

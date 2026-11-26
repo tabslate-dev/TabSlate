@@ -254,7 +254,10 @@ export function buildShelfRows(input: BuildShelfRowsInput): ShelfRowsResult {
     const expanded = input.expandedIds.has(group.collectionId);
     const bookmarkIds = group.bookmarks.map((bookmark) => bookmark.id);
     const first = rows.length;
-    viewOrder.push(...bookmarkIds);
+    // One at a time: spreading a whole shelf into push() overflows the call stack on a huge collection.
+    for (const id of bookmarkIds) {
+      viewOrder.push(id);
+    }
     headerIndexes.push(first);
     rows.push({
       type: "shelf_header",
