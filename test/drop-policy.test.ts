@@ -284,6 +284,14 @@ describe("tabs onto groups", () => {
     expect(unnamed.action.type === "save-tab-group" && unnamed.action.name).toBe("Unnamed");
   });
 
+  test("a tab group with no tabs cannot be added to a saved tab group", () => {
+    expect(decideDrop(tabGroupDrag([]), [], savedGroupDropId("later"), snapshot())).toEqual(CANCEL);
+  });
+
+  test("a tab group with no tabs does not become an empty saved group", () => {
+    expect(decideDrop(tabGroupDrag([]), [], SIDEBAR_GROUPS_DROP_ID, snapshot())).toEqual(CANCEL);
+  });
+
   test("a grouped tab released on empty space leaves its group; an ungrouped one cancels", () => {
     expect(decideDrop(tabDrag({ fromGroupId: 7 }), [], null, snapshot())).toEqual({
       executable: true,

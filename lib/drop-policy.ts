@@ -234,6 +234,9 @@ function decideTabsToCollection(
 }
 
 function decideTabsToSavedGroup(tabs: DroppedTab[], dropId: string, snapshot: DropSnapshot): DropDecision {
+  if (tabs.length === 0) {
+    return cancel();
+  }
   const savedGroupId = parseSavedGroupDropId(dropId);
   const workspace = snapshot.workspaces.find((candidate) => candidate.id === snapshot.activeWorkspaceId);
   const group = snapshot.savedGroups.find(
@@ -293,6 +296,9 @@ function decideTabGroupDrop(drag: TabGroupDragData, dropId: string | null, snaps
     return decideTabsToSavedGroup(tabs, dropId, snapshot);
   }
   if (dropId === SIDEBAR_GROUPS_DROP_ID) {
+    if (tabs.length === 0) {
+      return cancel();
+    }
     const workspace = snapshot.workspaces.find((candidate) => candidate.id === snapshot.activeWorkspaceId);
     if (!isActiveWorkspace(workspace)) {
       return unavailable();
