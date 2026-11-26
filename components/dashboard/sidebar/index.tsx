@@ -61,6 +61,39 @@ function AddItemButton({ label, onClick }: { label: string; onClick: () => void 
 }
 
 // ---------------------------------------------------------------------------
+// QuotaCardSlot
+// ---------------------------------------------------------------------------
+interface QuotaCardSlotProps {
+  /** The pointer is on the card, which grows over the rows above it: keep the overlay height measured so far. */
+  onHold: () => void;
+  /** The pointer left the card, or the card is gone: follow the overlay's height again. */
+  onRelease: () => void;
+}
+
+/**
+ * The hover wrapper around the quota card.
+ *
+ * The card can be removed under the pointer, for example when a failed refresh
+ * forces a logout, and no mouseleave follows. The release is therefore tied to
+ * the wrapper's lifetime. This relies on `onRelease` being referentially
+ * stable: a new function on every render would end the hold while the pointer
+ * is still on the card.
+ */
+function QuotaCardSlot({ onHold, onRelease }: QuotaCardSlotProps) {
+  React.useEffect(() => {
+    return () => {
+      onRelease();
+    };
+  }, [onRelease]);
+
+  return (
+    <div className="pointer-events-auto" onMouseEnter={onHold} onMouseLeave={onRelease}>
+      <QuotaCard />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // BookmarksSidebar
 // ---------------------------------------------------------------------------
 interface BookmarksSidebarProps extends React.ComponentProps<typeof Sidebar> {
@@ -290,11 +323,7 @@ export function BookmarksSidebar({ syncStatus, syncErrorMessage, onForceSync, ..
           ref={overlay.ref}
           className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-[var(--sidebar)] via-[var(--sidebar)]/98 to-transparent pt-4 pb-4 z-20 pointer-events-none flex flex-col gap-3.5"
         >
-          {!isGuest && (
-            <div className="pointer-events-auto" onMouseEnter={overlay.hold} onMouseLeave={overlay.release}>
-              <QuotaCard />
-            </div>
-          )}
+          {!isGuest && <QuotaCardSlot onHold={overlay.hold} onRelease={overlay.release} />}
           <div className="pointer-events-auto px-2">
             <SyncStatusIndicator
               status={syncStatus}
