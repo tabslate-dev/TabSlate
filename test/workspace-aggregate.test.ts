@@ -351,7 +351,8 @@ Object.defineProperty(globalThis, "indexedDB", {
 
 // Always run in a subprocess, like guest-workspace-orphan-recovery.test.ts. The tests need the real lib/idb, and
 // probing the shared process for one is unreliable: any file that loads lib/idb while indexedDB is a stub that never
-// settles (setupDom, bookmarks-header-subscription) leaves getDB() pending forever, which hangs the probe itself.
+// settles (like the one setupDom installs in test/helpers/dom-environment.ts) leaves getDB() pending forever, which
+// hangs the probe itself.
 if (process.env.TABSLATE_AGGREGATE_ISOLATED !== "1") {
   test("runs Workspace aggregate persistence tests isolated from process-global module mocks", () => {
     const result = spawnSync(
