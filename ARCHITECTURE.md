@@ -184,11 +184,16 @@ TabSlate/
 │       └── tab-groups.ts   # Chrome tabGroups API 封装 + 颜色常量
 │
 ├── hooks/
+│   ├── use-account-data-consent.ts      # Firefox 账户数据收集（登录与同步所需）的授权状态；非 Firefox 构建恒为已同意
 │   ├── use-preference-sync-consent.ts   # Firefox 视图偏好同步开关的授权状态
 │   ├── use-workspace-collection-reset.ts # 所选集合不在当前工作区时回退到 "all"
 │   ├── use-highlight-deep-link.ts       # 处理 #/?highlight=<id> 深链
+│   ├── use-tag-tree-expansion.ts        # 标签树展开状态：手动展开存本机 kv["tag-tree-expanded"]；已选与搜索命中标签的祖先自动展开
+│   ├── use-tag-tree.ts                  # 标签树：由 workspace-store 的标签构建，同级按界面语言排序（buildTagTree）
 │   ├── use-element-width.ts   # 元素宽度（ResizeObserver）；书架视图与收藏页按它算列数
+│   ├── use-selection-scope.ts # 多选与视图绑定：只保留视图内的书签；工作区、收藏集、标签、筛选、搜索变化、视图卸载与 Esc 时清空
 │   ├── use-settled-height.ts  # 跟踪元素高度，可按需保持上一次的值（侧栏底部浮层的留白）
+│   ├── use-translation.ts     # 多语言：t / tNode；优先用 i18n-store 里用户所选语言的语言包，否则回退到浏览器 i18n
 │   └── use-mobile.ts          # 响应式断点检测
 │
 └── wxt.config.ts            # 扩展 manifest、权限配置
