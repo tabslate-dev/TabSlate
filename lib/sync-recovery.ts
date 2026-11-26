@@ -164,53 +164,109 @@ function tagParent(tag: SyncEntity): string {
   return typeof tag.parent_id === "string" ? tag.parent_id : "";
 }
 
-/** IDs involved in hierarchy violations introduced by this tentative batch. */
-function tagBatchBlockers(before: Map<string, SyncEntity>, updates: readonly SyncEntity[]): Set<string> {
-  const graph = new Map(before);
-  for (const tag of updates) { graph.set(tag.id, tag); }
-  const blockers = new Set<string>();
-  const structural = new Set<string>();
-  const siblings = new Map<string, SyncEntity[]>();
-  const siblingKey = (tag: SyncEntity) => JSON.stringify([
+function tagSiblingKey(tag: SyncEntity): string {
+  return JSON.stringify([
     tagParent(tag), typeof tag.name === "string" ? tag.name.trim().toLowerCase() : tag.id,
   ]);
-  for (const tag of graph.values()) {
-    if (tag.deleted_at != null) { continue; }
-    const key = siblingKey(tag);
-    const group = siblings.get(key) ?? [];
-    group.push(tag);
-    siblings.set(key, group);
+}
+
+/**
+ * The tag hierarchy as the server holds it. Live tags are also indexed by sibling key and by parent,
+ * so checking a candidate batch looks only at the tags it can affect instead of the whole hierarchy.
+ */
+interface TagHierarchy {
+  tags: Map<string, SyncEntity>;
+  liveBySiblingKey: Map<string, Set<string>>;
+  liveByParent: Map<string, Set<string>>;
+}
+
+function updateTagIndex(index: Map<string, Set<string>>, key: string, id: string, present: boolean) {
+  const ids = index.get(key) ?? new Set<string>();
+  if (present) { ids.add(id); } else { ids.delete(id); }
+  if (ids.size > 0) { index.set(key, ids); } else { index.delete(key); }
+}
+
+function setHierarchyTag(hierarchy: TagHierarchy, tag: SyncEntity) {
+  const old = hierarchy.tags.get(tag.id);
+  if (old && old.deleted_at == null) {
+    updateTagIndex(hierarchy.liveBySiblingKey, tagSiblingKey(old), old.id, false);
+    updateTagIndex(hierarchy.liveByParent, tagParent(old), old.id, false);
   }
-  for (const tag of updates) {
-    if (tag.deleted_at != null) { continue; }
-    const old = before.get(tag.id);
+  hierarchy.tags.set(tag.id, tag);
+  if (tag.deleted_at == null) {
+    updateTagIndex(hierarchy.liveBySiblingKey, tagSiblingKey(tag), tag.id, true);
+    updateTagIndex(hierarchy.liveByParent, tagParent(tag), tag.id, true);
+  }
+}
+
+function createTagHierarchy(authoritative: readonly TagHierarchyRecord[]): TagHierarchy {
+  const hierarchy: TagHierarchy = { tags: new Map(), liveBySiblingKey: new Map(), liveByParent: new Map() };
+  for (const tag of authoritative) { setHierarchyTag(hierarchy, { ...tag }); }
+  return hierarchy;
+}
+
+function groupTags(tags: readonly SyncEntity[], keyOf: (tag: SyncEntity) => string): Map<string, SyncEntity[]> {
+  const groups = new Map<string, SyncEntity[]>();
+  for (const tag of tags) {
+    const key = keyOf(tag);
+    const group = groups.get(key);
+    if (group) { group.push(tag); } else { groups.set(key, [tag]); }
+  }
+  return groups;
+}
+
+/** IDs involved in hierarchy violations introduced by this tentative batch. */
+function tagBatchBlockers(before: TagHierarchy, updates: readonly SyncEntity[]): Set<string> {
+  const changed = new Map(updates.map(tag => [tag.id, tag]));
+  // The hierarchy after the batch: an update replaces the stored tag with the same ID.
+  const after = (id: string) => changed.get(id) ?? before.tags.get(id);
+  const liveUpdates = updates.filter(tag => tag.deleted_at == null);
+  const updatesByKey = groupTags(liveUpdates, tagSiblingKey);
+  const updatesByParent = groupTags(liveUpdates, tagParent);
+  // The live tags of one index entry after the batch: stored tags no update replaces, plus the live updates in it.
+  const liveAfter = (stored: Set<string> | undefined, updated: SyncEntity[] | undefined): SyncEntity[] => [
+    ...[...(stored ?? [])].flatMap(id => changed.has(id) ? [] : before.tags.get(id) ?? []),
+    ...(updated ?? []),
+  ];
+  const blockers = new Set<string>();
+  const structural = new Set<string>();
+  for (const tag of liveUpdates) {
+    const old = before.tags.get(tag.id);
     const parentChanged = !old || old.deleted_at != null || tagParent(old) !== tagParent(tag);
     const nameChanged = !old || old.name !== tag.name;
     if (parentChanged) {
       structural.add(tag.id);
-      const parent = graph.get(tagParent(tag));
+      const parent = after(tagParent(tag));
       if (tagParent(tag) && (!parent || parent.deleted_at != null)) {
         blockers.add(tag.id); blockers.add(tagParent(tag));
       }
     }
     if (!parentChanged && !nameChanged) { continue; }
-    for (const sibling of siblings.get(siblingKey(tag)) ?? []) {
+    const key = tagSiblingKey(tag);
+    for (const sibling of liveAfter(before.liveBySiblingKey.get(key), updatesByKey.get(key))) {
       if (sibling.id === tag.id) { continue; }
-      const oldSibling = before.get(sibling.id);
+      const oldSibling = before.tags.get(sibling.id);
       if (old && oldSibling && old.deleted_at == null && oldSibling.deleted_at == null &&
-        siblingKey(old) === siblingKey(oldSibling) && siblingKey(old) === siblingKey(tag)) { continue; }
+        tagSiblingKey(old) === tagSiblingKey(oldSibling) && tagSiblingKey(old) === key) { continue; }
       blockers.add(tag.id); blockers.add(sibling.id);
     }
   }
-  for (const tag of graph.values()) {
-    if (tag.deleted_at != null) { continue; }
+  // Only a tag at or below a tag whose parent changed can gain a cycle or exceed the depth limit.
+  const affected = new Set<string>();
+  const queue = [...structural];
+  for (let id = queue.pop(); id !== undefined; id = queue.pop()) {
+    if (affected.has(id)) { continue; }
+    affected.add(id);
+    for (const child of liveAfter(before.liveByParent.get(id), updatesByParent.get(id))) { queue.push(child.id); }
+  }
+  for (const start of affected) {
     const path = new Set<string>();
-    let node: SyncEntity | undefined = tag;
+    let node = after(start);
     let cycle = false;
     while (node && node.deleted_at == null) {
       if (path.has(node.id)) { cycle = true; break; }
       path.add(node.id);
-      node = graph.get(tagParent(node));
+      node = after(tagParent(node));
     }
     if ((cycle || path.size > 5) && [...path].some(id => structural.has(id))) {
       for (const id of path) { blockers.add(id); }
@@ -220,7 +276,7 @@ function tagBatchBlockers(before: Map<string, SyncEntity>, updates: readonly Syn
 }
 
 function safeTagBatches(tags: SyncEntity[], authoritative: readonly TagHierarchyRecord[]): SyncEntity[][] {
-  const graph = new Map<string, SyncEntity>(authoritative.map(tag => [tag.id, { ...tag }]));
+  const graph = createTagHierarchy(authoritative);
   const pending = new Map(tags.map(tag => [tag.id, tag]));
   const invalid = new Set<string>();
   // Genuine invalid final intents still need server rejection and restoration,
@@ -258,7 +314,7 @@ function safeTagBatches(tags: SyncEntity[], authoritative: readonly TagHierarchy
         (bytes + groupBytes <= MAX_SYNC_PUSH_BYTES || (batch.length === 0 && entries.length === 1));
       if (!fits) { continue; }
       for (const tag of entries) {
-        graph.set(tag.id, tag);
+        setHierarchyTag(graph, tag);
         pending.delete(tag.id);
         batch.push(tag);
       }

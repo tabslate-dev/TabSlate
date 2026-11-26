@@ -352,6 +352,35 @@ describe("authoritative tag batch packing", () => {
       { id: "z", name: "Alpha", parent_id: "", color: "x".repeat(220_000) }];
     expect(() => recoveryModule.splitSyncPushPayload(payload, stored)).toThrow(recoveryModule.SyncTagOrderingError);
   });
+  for (const boundary of ["entities", "bytes"]) {
+    test(`packing_reads_each_packed_tag_a_bounded_number_of_times_across_${boundary}_boundary`, () => {
+      const stored = [
+        { id: "z-parent", name: "parent", parent_id: "" },
+        ...Array.from({ length: 900 }, (_, i) => ({ id: `child-${i}`, name: `leaf-${i}`, parent_id: "z-parent" })),
+      ];
+      // A packed tag stays in the hierarchy by reference, so counting reads of its fields shows how often
+      // the packer looks again at tags it has already placed.
+      let reads = 0;
+      const counted = (tag) => {
+        const entity = { id: tag.id, color: boundary === "bytes" ? "x".repeat(2_000) : "blue" };
+        for (const field of ["name", "parent_id", "deleted_at"]) {
+          Object.defineProperty(entity, field, { enumerable: true, get() { reads += 1; return tag[field]; } });
+        }
+        return entity;
+      };
+      const payload = recoveryModule.createEmptySyncPushPayload();
+      payload.entities.tags = [
+        { id: "z-parent", name: "parent", parent_id: "", deleted_at: 5 },
+        ...stored.slice(1).map(tag => ({ id: tag.id, name: tag.name, parent_id: "" })),
+      ].map(counted);
+      const chunks = recoveryModule.splitSyncPushPayload(payload, stored);
+      expect(chunks.length).toBeGreaterThan(1);
+      expect(chunks.flatMap(chunk => chunk.entities.tags)).toHaveLength(901);
+      // Checking every candidate against the whole hierarchy reads each packed tag once per later candidate,
+      // thousands of reads per tag. A check that looks only at what the candidate can affect needs about a hundred.
+      expect(reads / payload.entities.tags.length).toBeLessThan(500);
+    });
+  }
 });
 
 describe("tag planner replay limits", () => {
