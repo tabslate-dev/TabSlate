@@ -343,6 +343,9 @@
   "auth_verifyHuman": {
     "message": "Verify you're human"
   },
+  "procaptcha_frameTitle": {
+    "message": "CAPTCHA verification"
+  },
   "sidebar_guestTitle": {
     "message": "Not logged in"
   },
@@ -444,6 +447,14 @@
   },
   "sync_offline": {
     "message": "Offline"
+  },
+  "sync_statusLabel": {
+    "message": "Sync status: $1",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
   },
   "sync_syncNow": {
     "message": "Sync now"
@@ -909,6 +920,9 @@
   },
   "settings_planUpgradeBtn": {
     "message": "Upgrade Plan"
+  },
+  "settings_planComingSoon": {
+    "message": "Coming Soon..."
   },
   "settings_planQuotasTitle": {
     "message": "Resource Quotas & Usage"

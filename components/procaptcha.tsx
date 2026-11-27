@@ -11,6 +11,7 @@
  * the extension requires no changes.
  */
 import { useEffect, useRef, useCallback, useState } from "react";
+import { useTranslation } from "@/hooks/use-translation";
 
 interface ProcaptchaProps {
   siteKey: string;
@@ -27,6 +28,7 @@ interface ProcaptchaProps {
 const MIN_HEIGHT = 78;
 
 export function Procaptcha({ siteKey, serverUrl, onToken, theme = "light", captchaType }: ProcaptchaProps) {
+  const { t } = useTranslation();
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState(MIN_HEIGHT);
 
@@ -58,7 +60,7 @@ export function Procaptcha({ siteKey, serverUrl, onToken, theme = "light", captc
     <iframe
       ref={iframeRef}
       src={src}
-      title="CAPTCHA verification"
+      title={t("procaptcha_frameTitle")}
       allowTransparency={true}
       style={{ border: "none", width: "100%", height, background: "transparent" }}
     />

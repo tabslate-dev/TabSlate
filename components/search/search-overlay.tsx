@@ -4,6 +4,7 @@ import { FaviconImage } from "@/components/ui/favicon-image";
 import type { SearchBookmark } from "@/lib/api";
 import type { BrowserTab } from "@/lib/chrome/tabs";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/hooks/use-translation";
 
 interface Props {
   onClose: () => void;
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export function SearchOverlay({ onClose, session }: Props) {
+  const { t } = useTranslation();
   const [query, setQuery] = React.useState("");
   const [openTabs, setOpenTabs] = React.useState<BrowserTab[]>([]);
   const [bookmarkResults, setBookmarkResults] = React.useState<SearchBookmark[]>([]);
@@ -110,7 +112,7 @@ export function SearchOverlay({ onClose, session }: Props) {
             ref={inputRef}
             type="text"
             autoComplete="off"
-            placeholder="Search bookmarks, tabs, or the web…"
+            placeholder={t("search_placeholderGlobal")}
             value={query}
             onChange={e => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}

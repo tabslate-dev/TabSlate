@@ -111,7 +111,7 @@ function DeleteAccountDialog({
       } else if (err instanceof ApiError && err.status === 409) {
         setError(t("settings_accountDeletionAlreadyScheduled"));
       } else {
-        setError(err instanceof Error ? err.message : "Something went wrong.");
+        setError(err instanceof Error ? err.message : t("popup_somethingWentWrong"));
       }
     } finally {
       setIsSubmitting(false);
@@ -384,7 +384,7 @@ export function SettingsDialog({ open, onOpenChange, initialTab = "general" }: S
                       disabled
                       className="bg-linear-to-r from-violet-600 to-pink-600 text-white shadow-md shadow-violet-500/20 font-bold tracking-wide border-0 cursor-not-allowed rounded-xl shrink-0"
                     >
-                      Coming Soon...
+                      {t("settings_planComingSoon")}
                     </Button>
                   )}
                 </div>

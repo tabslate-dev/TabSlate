@@ -343,6 +343,9 @@
   "auth_verifyHuman": {
     "message": "请完成人机验证"
   },
+  "procaptcha_frameTitle": {
+    "message": "人机验证"
+  },
   "sidebar_guestTitle": {
     "message": "未登录"
   },
@@ -444,6 +447,14 @@
   },
   "sync_offline": {
     "message": "离线"
+  },
+  "sync_statusLabel": {
+    "message": "同步状态：$1",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
   },
   "sync_syncNow": {
     "message": "立即同步"
@@ -909,6 +920,9 @@
   },
   "settings_planUpgradeBtn": {
     "message": "升级套餐"
+  },
+  "settings_planComingSoon": {
+    "message": "即将推出…"
   },
   "settings_planQuotasTitle": {
     "message": "资源配额与用量"
