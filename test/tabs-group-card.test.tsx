@@ -7,7 +7,7 @@ import type { BrowserTab } from "@/lib/chrome/tabs";
 import type { DragData } from "@/lib/drag-data";
 import { chromeGroupDropId } from "@/lib/drop-ids";
 import { createModuleReplacer, importFresh } from "./helpers/module-replacer";
-import { click, getBySelector, installAppModules, openDropdown, render, setupDom, teardownDom, type AppModules, type RenderResult } from "./helpers/dom-environment";
+import { click, getBySelector, installAppModules, openDropdown, readableCopy, render, setupDom, teardownDom, type AppModules, type RenderResult } from "./helpers/dom-environment";
 import { makeWorkspace } from "./helpers/library-fixtures";
 import { installQuietTabsStore } from "./helpers/virtualizer";
 
@@ -220,6 +220,63 @@ describe("GroupCard save as saved group", () => {
       expect(item.getAttribute("aria-disabled")).toBeNull();
       click(item);
       expectOneSavedGroupHoldingTheTab();
+    });
+  });
+});
+
+/** The checkbox of the nth tab row in the card. */
+function tabCheckbox(index: number): Element {
+  const box = cardRoot().querySelectorAll('[class*="-ml-2"]').item(index);
+  if (!box) {
+    throw new Error(`The card has no tab row ${index}`);
+  }
+  return box;
+}
+
+describe("GroupCard copy", () => {
+  test("the drag handle, the compact switch and its label come from the locale", () => {
+    renderCard();
+    const copy = readableCopy(cardRoot());
+    expect(copy).toContain("groupCardBase_dragToSave");
+    expect(copy).toContain("tabsPanel_toggleCompact");
+    expect(copy).toContain("tabsPanel_compact");
+    expect(copy).not.toContain("Drag to save as group");
+    expect(copy).not.toContain("Toggle Compact");
+    expect(copy).not.toContain("Compact");
+  });
+
+  test("the tab count is the singular message for one tab", () => {
+    renderCard([makeTab(1)]);
+    expect(readableCopy(cardRoot())).toContain("trashContent_tabCount_one[1]");
+    expect(readableCopy(cardRoot())).not.toContain("1 tab");
+  });
+
+  test("the tab count is the plural message for two tabs", () => {
+    renderCard([makeTab(1), makeTab(2)]);
+    expect(readableCopy(cardRoot())).toContain("trashContent_tabCount_other[2]");
+    expect(readableCopy(cardRoot())).not.toContain("2 tabs");
+  });
+
+  describe("with tabs selected", () => {
+    test("one tab uses the singular messages", () => {
+      renderCard([makeTab(1), makeTab(2)]);
+      click(tabCheckbox(0));
+      const copy = readableCopy(cardRoot());
+      expect(copy).toContain("tabsPanel_ungroupSelected_one[1]");
+      expect(copy).toContain("tabsPanel_closeSelected_one[1]");
+      expect(copy).not.toContain("Ungroup 1 selected tabs");
+      expect(copy).not.toContain("Close 1 selected tabs");
+    });
+
+    test("two tabs use the plural messages", () => {
+      renderCard([makeTab(1), makeTab(2)]);
+      click(tabCheckbox(0));
+      click(tabCheckbox(1));
+      const copy = readableCopy(cardRoot());
+      expect(copy).toContain("tabsPanel_ungroupSelected_other[2]");
+      expect(copy).toContain("tabsPanel_closeSelected_other[2]");
+      expect(copy).not.toContain("Ungroup 2 selected tabs");
+      expect(copy).not.toContain("Close 2 selected tabs");
     });
   });
 });

@@ -1778,6 +1778,34 @@
   "tabsPanel_save": {
     "message": "保存"
   },
+  "tabsPanel_compact": {
+    "message": "简称"
+  },
+  "tabsPanel_toggleCompact": {
+    "message": "切换简称模式"
+  },
+  "tabsPanel_ungroupSelected_one": {
+    "message": "取消所选 $1 个标签页的分组",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "tabsPanel_ungroupSelected_other": {
+    "message": "取消所选 $1 个标签页的分组",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "tabsPanel_closeSelected_one": {
+    "message": "关闭所选的 $1 个标签页",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "tabsPanel_closeSelected_other": {
+    "message": "关闭所选的 $1 个标签页",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "tabsPanel_joinOpenInBrowser": {
+    "message": "已在浏览器中打开"
+  },
+  "tabsPanel_joinSavedGroup": {
+    "message": "已保存分组"
+  },
   "import_failedQuotaChanged": {
     "message": "当前配额已不允许执行此次导入。"
   },
@@ -2617,6 +2645,35 @@
   },
   "groupDetail_dropToAdd": {
     "message": "松开即可添加到此标签页组"
+  },
+  "groupDetail_notFound": {
+    "message": "未找到该分组"
+  },
+  "groupDetail_backToTabs": {
+    "message": "返回标签页"
+  },
+  "groupDetail_openGroup": {
+    "message": "在 Chrome 中打开分组"
+  },
+  "groupDetail_emptyTitle": {
+    "message": "此分组中没有标签页"
+  },
+  "groupDetail_emptyDesc": {
+    "message": "从工作区拖拽标签页即可添加"
+  },
+  "groupDetail_deleteFromList": {
+    "message": "从列表中删除"
+  },
+  "groupDetail_removeSelected_one": {
+    "message": "移除所选的 $1 个标签页",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "groupDetail_removeSelected_other": {
+    "message": "移除所选的 $1 个标签页",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "groupCardBase_dragToSave": {
+    "message": "拖拽以保存为分组"
   },
   "i18n_dateLocale": {
     "message": "zh-CN",

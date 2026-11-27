@@ -204,6 +204,34 @@ export function getByText(text: string, root: ParentNode = document.body): HTMLE
   return element;
 }
 
+const COPY_ATTRIBUTES = ["title", "aria-label", "placeholder", "alt"];
+
+/**
+ * Everything a user can read under root, one entry per source: the title, aria-label, placeholder and alt
+ * attributes, and the text an element holds directly. Test translations turn every message into its key,
+ * so a string left in English was never passed through t().
+ */
+export function readableCopy(root: ParentNode): string[] {
+  const copy: string[] = [];
+  for (const element of Array.from(root.querySelectorAll("*"))) {
+    for (const attribute of COPY_ATTRIBUTES) {
+      const value = element.getAttribute(attribute);
+      if (value) {
+        copy.push(value);
+      }
+    }
+    const text = Array.from(element.childNodes)
+      .filter((node) => node.nodeType === Node.TEXT_NODE)
+      .map((node) => node.textContent ?? "")
+      .join("")
+      .trim();
+    if (text) {
+      copy.push(text);
+    }
+  }
+  return copy;
+}
+
 export function getBySelector<T extends Element = HTMLElement>(selector: string, root: ParentNode = document.body): T {
   const element = root.querySelector<T>(selector);
   if (!element) {

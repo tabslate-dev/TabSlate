@@ -85,7 +85,7 @@ export function UngroupedSection({ tabs, onJoinRequest }: UngroupedSectionProps)
         <div className="flex items-center gap-2 p-3 rounded-lg border bg-muted/50 mt-2">
           <Layers className="size-4 text-muted-foreground shrink-0" />
           <Input
-            placeholder="Group name..."
+            placeholder={t("groupsPanel_groupName")}
             value={groupName}
             onChange={(e) => setGroupName(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleCreateGroup()}
@@ -93,7 +93,7 @@ export function UngroupedSection({ tabs, onJoinRequest }: UngroupedSectionProps)
           />
           <div className="flex items-center gap-4 ml-auto">
             <span className="text-xs font-medium text-muted-foreground">
-              {selected.size} tab{selected.size !== 1 ? "s" : ""}
+              {t(selected.size === 1 ? "trashContent_tabCount_one" : "trashContent_tabCount_other", [selected.size.toString()])}
             </span>
             <div className="flex items-center gap-2 px-1">
               <Switch
@@ -102,7 +102,7 @@ export function UngroupedSection({ tabs, onJoinRequest }: UngroupedSectionProps)
                 className="scale-90"
               />
               <span className="text-[10px] font-medium text-muted-foreground whitespace-nowrap hidden sm:inline uppercase tracking-tight">
-                Compact
+                {t("tabsPanel_compact")}
               </span>
             </div>
             <ColorPicker value={groupColor} onChange={setGroupColor} />
@@ -117,7 +117,7 @@ export function UngroupedSection({ tabs, onJoinRequest }: UngroupedSectionProps)
               ) : (
                 <Plus className="size-4 mr-1.5" />
               )}
-              Create
+              {t("groupsPanel_create")}
             </Button>
           </div>
         </div>

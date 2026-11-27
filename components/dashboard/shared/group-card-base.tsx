@@ -2,8 +2,13 @@ import * as React from "react";
 import { ChevronDown, ChevronRight, GripVertical } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TAB_GROUP_COLORS, type TabGroupColor } from "@/lib/chrome/tab-groups";
+import { useTranslation } from "@/hooks/use-translation";
 
-export interface GroupCardBaseProps {
+/** A ref callback for a dnd-kit node: the `setNodeRef` of useDraggable and useDroppable. */
+type NodeRef = (element: HTMLElement | null) => void;
+
+/** Whatever the card does not declare itself goes to its root element, so it takes that element's attributes. */
+export interface GroupCardBaseProps extends React.HTMLAttributes<HTMLDivElement> {
   id: string;
   name: string;
   color: TabGroupColor;
@@ -17,12 +22,17 @@ export interface GroupCardBaseProps {
   headerActions?: React.ReactNode;
   
   // Drag and drop related (optional)
+  /** The ref of the drag handle, which is drawn only when it is given. */
+  dragRef?: NodeRef;
+  /** The attributes and listeners dnd-kit's useDraggable gives the handle. */
+  dragHandleProps?: React.HTMLAttributes<HTMLSpanElement>;
+  /** The ref of the card, as a drop target. */
+  dropRef?: NodeRef;
   isDragging?: boolean;
   isOver?: boolean;
   
   children: React.ReactNode;
   className?: string;
-  [key: string]: any; // Allow spreading generic props like D&D handlers
 }
 
 export function GroupCardBase({
@@ -42,8 +52,9 @@ export function GroupCardBase({
   isOver,
   children,
   className,
-  ...rest // Capture shared props like dropZoneProps
+  ...rest // The root element's own attributes
 }: GroupCardBaseProps) {
+  const { t } = useTranslation();
   const groupColor = TAB_GROUP_COLORS[color];
 
   return (
@@ -66,7 +77,7 @@ export function GroupCardBase({
             {...dragHandleProps}
             data-drag-handle
             className="shrink-0 cursor-grab active:cursor-grabbing touch-none text-muted-foreground/30 hover:text-muted-foreground/60 transition-colors"
-            title="Drag to save as group"
+            title={t("groupCardBase_dragToSave")}
           >
             <GripVertical className="size-4" />
           </span>
@@ -95,7 +106,7 @@ export function GroupCardBase({
             titleSlot
           ) : (
             <span className="text-sm font-semibold truncate block">
-              {name || "Unnamed group"}
+              {name || t("tabsPanel_unnamedGroup")}
             </span>
           )}
         </div>
@@ -103,7 +114,7 @@ export function GroupCardBase({
         {/* Right side actions and info */}
         <div className="flex items-center gap-1 shrink-0 ml-auto">
           <span className="text-xs text-muted-foreground mr-2 shrink-0">
-            {tabCount} tab{tabCount !== 1 ? "s" : ""}
+            {t(tabCount === 1 ? "trashContent_tabCount_one" : "trashContent_tabCount_other", [tabCount.toString()])}
           </span>
           {headerActions}
         </div>

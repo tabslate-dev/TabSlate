@@ -1778,6 +1778,34 @@
   "tabsPanel_save": {
     "message": "Save"
   },
+  "tabsPanel_compact": {
+    "message": "Compact"
+  },
+  "tabsPanel_toggleCompact": {
+    "message": "Toggle Compact"
+  },
+  "tabsPanel_ungroupSelected_one": {
+    "message": "Ungroup $1 selected tab",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "tabsPanel_ungroupSelected_other": {
+    "message": "Ungroup $1 selected tabs",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "tabsPanel_closeSelected_one": {
+    "message": "Close $1 selected tab",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "tabsPanel_closeSelected_other": {
+    "message": "Close $1 selected tabs",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "tabsPanel_joinOpenInBrowser": {
+    "message": "Open in browser"
+  },
+  "tabsPanel_joinSavedGroup": {
+    "message": "Saved group"
+  },
   "import_failedQuotaChanged": {
     "message": "Import could not start because the current quota no longer allows it."
   },
@@ -2617,6 +2645,35 @@
   },
   "groupDetail_dropToAdd": {
     "message": "Drop to add to group"
+  },
+  "groupDetail_notFound": {
+    "message": "Group not found"
+  },
+  "groupDetail_backToTabs": {
+    "message": "Back to Tabs"
+  },
+  "groupDetail_openGroup": {
+    "message": "Open group in Chrome"
+  },
+  "groupDetail_emptyTitle": {
+    "message": "No tabs in this group"
+  },
+  "groupDetail_emptyDesc": {
+    "message": "Drag tabs from your workspace to add them"
+  },
+  "groupDetail_deleteFromList": {
+    "message": "Delete from list"
+  },
+  "groupDetail_removeSelected_one": {
+    "message": "Remove $1 selected tab",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "groupDetail_removeSelected_other": {
+    "message": "Remove $1 selected tabs",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "groupCardBase_dragToSave": {
+    "message": "Drag to save as group"
   },
   "i18n_dateLocale": {
     "message": "en",

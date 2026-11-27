@@ -43,7 +43,7 @@ export function JoinGroupDialog({
     // Add all Chrome tab groups
     for (const cg of tabGroups) {
       const name =
-        (fullTitles && fullTitles[cg.id]) || cg.title || "Unnamed Group";
+        (fullTitles && fullTitles[cg.id]) || cg.title || t("tabsPanel_unnamedGroup");
       list.push({
         id: `chrome-${cg.id}`,
         chromeId: cg.id,
@@ -68,7 +68,7 @@ export function JoinGroupDialog({
     }
 
     return list;
-  }, [tabGroups, fullTitles, savedGroups]);
+  }, [tabGroups, fullTitles, savedGroups, t]);
 
   const handleJoin = useCallback(
     async (chromeId?: number, savedId?: string) => {
@@ -126,12 +126,12 @@ export function JoinGroupDialog({
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0 opacity-50">
                   {group.chromeId !== undefined && (
-                    <span title="Open in browser">
+                    <span title={t("tabsPanel_joinOpenInBrowser")}>
                       <Monitor className="size-3" />
                     </span>
                   )}
                   {group.savedId !== undefined && (
-                    <span title="Saved group">
+                    <span title={t("tabsPanel_joinSavedGroup")}>
                       <Bookmark className="size-3" />
                     </span>
                   )}

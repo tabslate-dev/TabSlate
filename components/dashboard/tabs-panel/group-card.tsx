@@ -275,7 +275,7 @@ export function GroupCard({ group, tabs, onJoinRequest }: GroupCardProps) {
             size="icon-xs"
             onClick={handleUngroupSelected}
             className="size-6 text-destructive hover:bg-destructive/10 transition-colors"
-            title={`Ungroup ${selected.size} selected tabs`}
+            title={t(selected.size === 1 ? "tabsPanel_ungroupSelected_one" : "tabsPanel_ungroupSelected_other", [selected.size.toString()])}
           >
             <Ungroup className="size-3.5" />
           </Button>
@@ -284,7 +284,7 @@ export function GroupCard({ group, tabs, onJoinRequest }: GroupCardProps) {
             size="icon-xs"
             onClick={handleCloseSelected}
             className="size-6 text-destructive hover:bg-destructive/10 transition-colors"
-            title={`Close ${selected.size} selected tabs`}
+            title={t(selected.size === 1 ? "tabsPanel_closeSelected_one" : "tabsPanel_closeSelected_other", [selected.size.toString()])}
           >
             <X className="size-3.5" />
           </Button>
@@ -312,10 +312,10 @@ export function GroupCard({ group, tabs, onJoinRequest }: GroupCardProps) {
           }}
           onMouseDown={(e) => e.preventDefault()}
           className="scale-75"
-          title="Toggle Compact"
+          title={t("tabsPanel_toggleCompact")}
         />
         <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-tight">
-          Compact
+          {t("tabsPanel_compact")}
         </span>
       </div>
 

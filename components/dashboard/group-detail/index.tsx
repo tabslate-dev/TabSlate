@@ -197,9 +197,9 @@ export function GroupDetail() {
   if (!group) {
     return (
       <div className="flex flex-col items-center justify-center flex-1 text-muted-foreground p-10">
-        <p className="text-sm">Group not found</p>
+        <p className="text-sm">{t("groupDetail_notFound")}</p>
         <Button variant="link" onClick={() => navigate("/tabs")} className="mt-2 text-xs">
-          Back to Tabs
+          {t("groupDetail_backToTabs")}
         </Button>
       </div>
     );
@@ -259,7 +259,7 @@ export function GroupDetail() {
     <div className="flex items-center gap-1">
       {saveResult && (
         <span className="text-[10px] bg-green-500/10 text-green-600 px-1.5 py-0.5 rounded-full animate-in fade-in zoom-in duration-300">
-          Saved {saveResult.saved}
+          {t("tabsPanel_saved", [saveResult.saved.toString()])}
         </span>
       )}
 
@@ -270,7 +270,7 @@ export function GroupDetail() {
             size="icon-xs"
             onClick={handleRemoveSelected}
             className="size-6 text-destructive hover:bg-destructive/10 transition-colors"
-            title={`Remove ${selected.size} selected tabs`}
+            title={t(selected.size === 1 ? "groupDetail_removeSelected_one" : "groupDetail_removeSelected_other", [selected.size.toString()])}
           >
             <BrushCleaning className="size-3.5" />
           </Button>
@@ -279,7 +279,7 @@ export function GroupDetail() {
             size="icon-xs"
             onClick={handleRemoveSelected}
             className="size-6 text-destructive hover:bg-destructive/10 transition-colors"
-            title={`Close ${selected.size} selected tabs`}
+            title={t(selected.size === 1 ? "tabsPanel_closeSelected_one" : "tabsPanel_closeSelected_other", [selected.size.toString()])}
           >
             <X className="size-3.5" />
           </Button>
@@ -298,10 +298,10 @@ export function GroupDetail() {
           onCheckedChange={(checked) => updateGroup(group.id, { isCompact: checked })}
           onMouseDown={(e) => e.preventDefault()}
           className="scale-75"
-          title="Toggle Compact"
+          title={t("tabsPanel_toggleCompact")}
         />
         <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-tight">
-          Compact
+          {t("tabsPanel_compact")}
         </span>
       </div>
 
@@ -310,7 +310,7 @@ export function GroupDetail() {
         size="icon-xs"
         onClick={() => openGroup(group.id)}
         className="size-6 hover:text-green-500"
-        title="Open group in Chrome"
+        title={t("groupDetail_openGroup")}
       >
         <Play className="size-3.5" />
       </Button>
@@ -324,11 +324,11 @@ export function GroupDetail() {
         <DropdownMenuContent align="end">
           <DropdownMenuItem onClick={() => setEditing(true)}>
             <Pencil className="size-4 mr-2" />
-            Rename Group
+            {t("groupsPanel_renameGroup")}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => setSaveDialogOpen(true)}>
             <Save className="size-4 mr-2" />
-            Save as Collection
+            {t("tabsPanel_saveAsCollection")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -336,7 +336,7 @@ export function GroupDetail() {
             onClick={handleDeleteGroup}
           >
             <Trash2 className="size-4 mr-2" />
-            Delete Group
+            {t("groupsPanel_deleteGroup")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -374,8 +374,8 @@ export function GroupDetail() {
         {groupTabs.length === 0 && !isDropHighlighted && (
           <div className="flex flex-col items-center justify-center py-12 text-muted-foreground select-none">
             <Layers className="size-10 mb-3 opacity-30" />
-            <p className="text-sm">No tabs in this group</p>
-            <p className="text-xs mt-1 opacity-70">Drag tabs from your workspace to add them</p>
+            <p className="text-sm">{t("groupDetail_emptyTitle")}</p>
+            <p className="text-xs mt-1 opacity-70">{t("groupDetail_emptyDesc")}</p>
           </div>
         )}
 
@@ -400,7 +400,7 @@ export function GroupDetail() {
                       variant="ghost"
                       size="icon-xs"
                       onClick={(e) => e.stopPropagation()}
-                      title={savedTabIds.has(tab.id) ? "Saved!" : "Save to collection"}
+                      title={savedTabIds.has(tab.id) ? t("groupsPanel_saved") : t("groupsPanel_saveToCollection")}
                       className={cn("size-6 text-muted-foreground", savedTabIds.has(tab.id) && "text-green-600 hover:text-green-600")}
                     >
                       {savedTabIds.has(tab.id) ? <Check className="size-3" /> : <BookmarkPlus className="size-3" />}
@@ -428,7 +428,7 @@ export function GroupDetail() {
                       }}
                     >
                       <FolderPlus className="size-3.5 mr-2" />
-                      New Collection...
+                      {t("groupsPanel_newCollection")}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -439,7 +439,7 @@ export function GroupDetail() {
                     e.stopPropagation();
                     openInNewTab(tab.url);
                   }}
-                  title="Open in new tab"
+                  title={t("bookmarkCard_openNewTab")}
                   className="size-6 text-muted-foreground hover:text-foreground"
                 >
                   <ExternalLink className="size-3" />
@@ -451,7 +451,7 @@ export function GroupDetail() {
                     e.stopPropagation();
                     removeTabFromGroup(tab.id);
                   }}
-                  title="Delete from list"
+                  title={t("groupDetail_deleteFromList")}
                   className="size-6 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                 >
                   <X className="size-3" />
