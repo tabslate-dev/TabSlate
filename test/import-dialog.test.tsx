@@ -112,7 +112,7 @@ describe("ImportDialog component", () => {
     );
 
     // Step 0: click Chrome Bookmarks card
-    click(getByText("Chrome Bookmarks"));
+    click(getByText("import_sourceChrome"));
 
     // Step 1: upload file
     const fileInput = getBySelector<HTMLInputElement>('input[type="file"]');
@@ -170,7 +170,7 @@ describe("ImportDialog component", () => {
     );
 
     // Step 0: Click Chrome Bookmarks
-    click(getByText("Chrome Bookmarks"));
+    click(getByText("import_sourceChrome"));
 
     // Step 1: Upload file
     const fileInput = getBySelector<HTMLInputElement>('input[type="file"]');
@@ -522,7 +522,7 @@ describe("ImportDialog component", () => {
       ),
     );
 
-    click(getByText("Chrome Bookmarks"));
+    click(getByText("import_sourceChrome"));
     const fileInput = getBySelector<HTMLInputElement>('input[type="file"]');
     const file = new File([VALID_CHROME_HTML], "bookmarks.html", { type: "text/html" });
     Object.defineProperty(fileInput, "files", { value: [file], configurable: true });

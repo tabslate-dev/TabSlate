@@ -15,7 +15,7 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
 import { buildChromeImportPlan, parseChromeHTML, validateChromeFile } from "@/lib/import-chrome";
 import { buildTobyImportPlan, parseTobyJSON, validateTobyFile } from "@/lib/import-toby";
-import type { ImportPlan, ImportTagOptions, ValidationResult } from "@/lib/import-types";
+import type { ImportPlan, ImportTagOptions, ImportValidationErrorCode, ValidationResult } from "@/lib/import-types";
 import { cn } from "@/lib/utils";
 import { bookmarksAsArray, useBookmarksStore } from "@/store/bookmarks-store";
 import { useSelectionStore } from "@/store/selection-store";
@@ -68,11 +68,6 @@ const EMPTY_IMPORT_PLAN: ImportPlan = {
   rejectedUrls: [],
 };
 
-const SOURCE_LABEL: Record<ImportSource, string> = {
-  toby: "Toby",
-  chrome: "Chrome Bookmarks",
-};
-
 const SOURCE_ACCEPT: Record<ImportSource, string> = {
   toby: ".json",
   chrome: ".html,.htm",
@@ -82,6 +77,29 @@ const SOURCE_FILE_HINT: Record<ImportSource, string> = {
   toby: "Upload a Toby JSON export.",
   chrome: "Upload a Chrome bookmarks HTML export.",
 };
+
+/** The message that explains each reason a file can fail validation. A new code cannot be added without one. */
+const VALIDATION_ERROR_KEYS: Record<ImportValidationErrorCode, string> = {
+  chrome_file_too_large: "import_errorChromeFileTooLarge",
+  chrome_not_html: "import_errorChromeNotHtml",
+  chrome_not_export: "import_errorChromeNotExport",
+  chrome_no_bookmarks: "import_errorChromeNoBookmarks",
+  toby_file_too_large: "import_errorTobyFileTooLarge",
+  toby_unrecognized_format: "import_errorTobyUnrecognizedFormat",
+  toby_not_export: "import_errorTobyNotExport",
+  toby_unsupported_version: "import_errorTobyUnsupportedVersion",
+  toby_no_collections: "import_errorTobyNoCollections",
+};
+
+/** "Toby" is a product name and reads the same in every language; the Chrome source is named by a message. */
+function getSourceLabel(source: ImportSource, t: Translate): string {
+  switch (source) {
+    case "toby":
+      return "Toby";
+    case "chrome":
+      return t("import_sourceChrome");
+  }
+}
 
 function detectMismatchSource(source: ImportSource, file: File): ImportSource | null {
   const lowerName = file.name.toLowerCase();
@@ -103,7 +121,7 @@ function getStepDescription(step: ImportStep, source: ImportSource | null, t: Tr
   }
 
   if (step === 1 && source) {
-    return t("import_step1_desc", [SOURCE_LABEL[source]]);
+    return t("import_step1_desc", [getSourceLabel(source, t)]);
   }
 
   if (step === 2) {
@@ -120,7 +138,7 @@ function getDialogTitle(
   t: Translate,
 ): string {
   if (step === 0) { return t("import_title"); }
-  if (step === 1) { return source ? t("import_titleSource", [SOURCE_LABEL[source]]) : t("import_title"); }
+  if (step === 1) { return source ? t("import_titleSource", [getSourceLabel(source, t)]) : t("import_title"); }
   if (step === 2) { return t("import_titleConfig"); }
   return resultStatus === "error" ? t("import_titleFailed") : t("import_titleComplete");
 }
@@ -672,7 +690,7 @@ export function ImportDialog({ open, onOpenChange }: Props) {
     setStep(validation?.valid && rawContent.length > 0 ? 2 : 1);
   }, [rawContent.length, validation?.valid]);
 
-  const selectedSourceLabel = source ? SOURCE_LABEL[source] : "";
+  const selectedSourceLabel = source ? getSourceLabel(source, t) : "";
   const selectedSourceHint = source ? t(source === "toby" ? "import_tobyHint" : "import_chromeHint") : "";
   const selectedAccept = source ? SOURCE_ACCEPT[source] : "";
 
@@ -698,7 +716,7 @@ export function ImportDialog({ open, onOpenChange }: Props) {
               onClick={() => handleSourceSelect("toby")}
             />
             <SourceCard
-              title="Chrome Bookmarks"
+              title={getSourceLabel("chrome", t)}
               description={t("import_chromeDesc")}
               icon={<FileText className="size-4" />}
               onClick={() => handleSourceSelect("chrome")}
@@ -799,7 +817,7 @@ export function ImportDialog({ open, onOpenChange }: Props) {
                 <AlertCircle />
                 <AlertTitle>{t("import_validationFailed")}</AlertTitle>
                 <AlertDescription>
-                  <p>{validation.error}</p>
+                  <p>{validation.error && t(VALIDATION_ERROR_KEYS[validation.error])}</p>
                   {mismatchSource && (
                     <Button
                       type="button"
@@ -810,7 +828,7 @@ export function ImportDialog({ open, onOpenChange }: Props) {
                         void handleSwitchSource();
                       }}
                     >
-                      {t("import_switchTo", [SOURCE_LABEL[mismatchSource]])}
+                      {t("import_switchTo", [getSourceLabel(mismatchSource, t)])}
                     </Button>
                   )}
                 </AlertDescription>

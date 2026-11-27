@@ -124,36 +124,36 @@ export function parseTobyJSON(raw: unknown): TobyImport | null {
 
 export async function validateTobyFile(file: File): Promise<ValidationResult> {
   if (file.size > MAX_FILE_SIZE) {
-    return { valid: false, error: "File too large. Toby exports are typically under 5 MB." };
+    return { valid: false, error: "toby_file_too_large" };
   }
 
   if (!file.name.toLowerCase().endsWith(".json")) {
-    return { valid: false, error: "Unrecognized format. Please export from Toby as JSON (not HTML)." };
+    return { valid: false, error: "toby_unrecognized_format" };
   }
 
   let parsed: unknown;
   try {
     parsed = JSON.parse(await file.text());
   } catch {
-    return { valid: false, error: "This doesn't look like a Toby export file." };
+    return { valid: false, error: "toby_not_export" };
   }
 
   if (!isRecord(parsed) || !("version" in parsed) || !("lists" in parsed)) {
-    return { valid: false, error: "Unrecognized format. Please export from Toby as JSON (not HTML)." };
+    return { valid: false, error: "toby_unrecognized_format" };
   }
 
   if (parsed.version !== 3) {
-    return { valid: false, error: "Unsupported Toby format version. Only v3 is supported." };
+    return { valid: false, error: "toby_unsupported_version" };
   }
 
   const toby = parseTobyJSON(parsed);
   if (!toby) {
-    return { valid: false, error: "Unrecognized format. Please export from Toby as JSON (not HTML)." };
+    return { valid: false, error: "toby_unrecognized_format" };
   }
 
   const nonEmptyLists = toby.lists.filter((list) => (list.cards?.length ?? 0) > 0);
   if (nonEmptyLists.length === 0) {
-    return { valid: false, error: "This export file contains no collections to import." };
+    return { valid: false, error: "toby_no_collections" };
   }
 
   const bookmarkCount = nonEmptyLists.reduce((count, list) => count + (list.cards?.length ?? 0), 0);

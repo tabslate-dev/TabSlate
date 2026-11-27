@@ -170,7 +170,7 @@ export async function validateChromeFile(file: File): Promise<ValidationResult> 
   if (file.size > MAX_FILE_SIZE) {
     return {
       valid: false,
-      error: "File too large. Chrome bookmark exports are typically under 10 MB.",
+      error: "chrome_file_too_large",
     };
   }
 
@@ -178,7 +178,7 @@ export async function validateChromeFile(file: File): Promise<ValidationResult> 
   if (!lowerName.endsWith(".html") && !lowerName.endsWith(".htm")) {
     return {
       valid: false,
-      error: "Please upload an HTML file. Export from Chrome: Bookmarks Manager → ⋮ → Export bookmarks.",
+      error: "chrome_not_html",
     };
   }
 
@@ -186,7 +186,7 @@ export async function validateChromeFile(file: File): Promise<ValidationResult> 
   if (!text.slice(0, 256).includes(NETSCAPE_DOCTYPE)) {
     return {
       valid: false,
-      error: "This doesn't look like a Chrome bookmarks export file.",
+      error: "chrome_not_export",
     };
   }
 
@@ -196,7 +196,7 @@ export async function validateChromeFile(file: File): Promise<ValidationResult> 
   if (bookmarkCount === 0) {
     return {
       valid: false,
-      error: "This export file contains no bookmarks to import.",
+      error: "chrome_no_bookmarks",
     };
   }
 

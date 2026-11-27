@@ -1056,6 +1056,9 @@
   "import_titleComplete": {
     "message": "导入完成"
   },
+  "import_sourceChrome": {
+    "message": "Chrome 书签"
+  },
   "import_tobyDesc": {
     "message": "从 Toby JSON 导出文件导入列表、卡片和标签。"
   },
@@ -1107,6 +1110,33 @@
   },
   "import_validationFailed": {
     "message": "验证失败"
+  },
+  "import_errorChromeFileTooLarge": {
+    "message": "文件过大。Chrome 书签导出文件通常小于 10 MB。"
+  },
+  "import_errorChromeNotHtml": {
+    "message": "请上传 HTML 文件。在 Chrome 中导出：书签管理器 → ⋮ → 导出书签。"
+  },
+  "import_errorChromeNotExport": {
+    "message": "这看起来不是 Chrome 书签导出文件。"
+  },
+  "import_errorChromeNoBookmarks": {
+    "message": "该导出文件中没有可导入的书签。"
+  },
+  "import_errorTobyFileTooLarge": {
+    "message": "文件过大。Toby 导出文件通常小于 5 MB。"
+  },
+  "import_errorTobyUnrecognizedFormat": {
+    "message": "无法识别的格式。请从 Toby 导出 JSON 格式（而非 HTML）。"
+  },
+  "import_errorTobyNotExport": {
+    "message": "这看起来不是 Toby 导出文件。"
+  },
+  "import_errorTobyUnsupportedVersion": {
+    "message": "不支持的 Toby 格式版本。仅支持 v3。"
+  },
+  "import_errorTobyNoCollections": {
+    "message": "该导出文件中没有可导入的收藏集。"
   },
   "import_switchTo": {
     "message": "切换至 $1 导入",
