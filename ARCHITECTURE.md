@@ -132,9 +132,12 @@ TabSlate/
 │   ├── groups-store.ts     # 保存的标签组（含 dnd-kit 排序数据）
 │   ├── plan-store.ts       # 套餐配额状态；fetchPlan (GET /api/plan)，5 分钟 TTL；checkQuota(resource, localCount)/showQuotaAlert/incrementUsage/decrementUsage；持久化到 chrome.storage.local (key "tabslate-plan")
 │   ├── settings-store.ts   # 书签视图偏好（viewMode/sortBy）：本机 kv["bookmark-view-prefs"] + 经 /preferences 跨设备同步；本机显示偏好（display、collapsedCollectionIds、tabsRailOpen），不同步
+│   ├── i18n-store.ts       # 界面语言：language（auto / en / zh_CN）与热加载的语言包，persist 到页面 localStorage（key tabslate-i18n）；resolveAcceptLanguage()（HTTP Accept-Language）、resolveDisplayLocale()（界面里日期与时间的 locale，"en" 或 "zh-CN"，auto 时读 i18n_dateLocale 消息）
 │   ├── content-summary-store.ts # 当前页面报给顶栏的筛选后书签数（仅内存）
 │   ├── action-notice-store.ts # 当前的浮动提示与它的撤销、计时（仅内存）
 │   ├── drag-feedback-store.ts # 拖拽中带着的书签、起拖的卡片、刚落下的书签（仅内存）
+│   ├── ads-store.ts        # 赞助位数据（仅内存）：从 VITE_OPENADS_API_URL 拉取，按 weight 降序并按 tier 分成 homepageAds（赞助卡片）与 sidebarAds（右栏广告条）；10 分钟 TTL，ensureFresh() 过期才重新请求，生产环境失败时静默
+│   ├── selection-store.ts  # 当前视图的多选（仅内存）：selectedIds、anchorId；toggle / selectRange / setMany / retain / clear；selectionStateOf() 供书架标题的三态复选框
 │   └── tabs-store.ts       # Chrome 当前窗口标签页（非持久化）
 │
 ├── types/
@@ -144,12 +147,24 @@ TabSlate/
 │   ├── page-info.ts        # PageInfo、自包含的 readPageInfo()、requestPageInfo()（content script，必要时借 activeTab 注入）
 │   ├── page-metadata.ts    # 「获取详情」：requestSiteAccess、fetchPageMetadata
 │   ├── api.ts              # TabSlate-server HTTP 客户端（auth + sync + search）；ApiError 携带 status/captchaRequired/retryAfter；searchBookmarks() 调用 GET /search；register/login/resendVerification/forgotPassword 接受可选 lang 参数，非空时注入 Accept-Language 请求头
+│   ├── server-url.ts       # isSecureServerUrl()：服务器地址能否接收凭据与同步数据（https，或仅限回环地址的 http；拒绝带用户名密码的地址）；api.ts、sse-client.ts 发请求前检查，登录页 Advanced 据此提示
 │   ├── types.ts            # Workspace, Collection, Tag, Bookmark 接口定义（含 seq, deletedAt 同步字段）
 │   ├── sync-engine.ts      # SyncEngine：协调 SyncQueue + SSEClient + 定期拉取；模块单例 syncEngine
 │   ├── sync-queue.ts       # SyncQueue：按实体 ID 去重、2s 防抖、指数退避推送（2s→60s）
 │   ├── sse-client.ts       # SSEClient：leader election via IndexedDB kv["sync-leader"] + EventSource 自动重连（1s→30s）
+│   ├── sync-engine-runtime.ts   # createSyncEngine()：为 SyncEngine 注入具体依赖（SyncQueue、SSEClient、api.syncPull、auth-store 的 silentRefresh）；SyncEngine 自己不构造队列与 SSE 客户端，App.tsx 的 SyncProvider 经它创建引擎
+│   ├── sync-queue-conflicts.ts  # SyncQueueConflictRegistry：SyncQueue 访问冲突登记簿的窄接口（ready / clearEntities / filterPayload / recordPayload）；默认实现 syncQueueConflictRegistry 就是 syncConflictRegistry 单例
+│   ├── sync-conflicts.ts        # SyncConflictRegistry（单例 syncConflictRegistry）：登记被服务端拒绝（配额、父级无效等）或因不可重试的 HTTP 错误失败的实体，存 kv["sync-conflicts-v1"]；filterPayload() 把被阻断的实体挡在推送之外，clearRoot() 清除一棵冲突树，clearAllForManualRetry() 供手动同步；跨上下文经 navigator.locks（无则 IDB 租约锁）串行化
+│   ├── sync-lifecycle.ts        # 当前同步引擎的生命周期登记（避开 auth-store 与 SyncEngine 的循环依赖）：registerSyncLifecycle() / unregisterSyncLifecycle()；retireActiveSyncLifecycle()（登出或 refresh 被拒、清库前退役引擎）、wakeActiveWorkspaceLifecycle()、purgeWorkspaceThroughActiveLifecycle()（工作区生命周期推送与永久删除）
+│   ├── sync-pull-persistence.ts # persistPulledSyncResponse()：pull 的落盘边界，依次合并工作区、保存组、书签并写入 localSeq，之后才 sweep；现行 pull 走 workspace-lifecycle-coordinator 的 orchestrateWorkspacePull，本模块目前只有测试引用
+│   ├── plan-refresh-observer.ts # registerPlanRefreshObserver() / notifyPlanRefreshObservers()：plan-store 取得权威套餐后通知观察者（guest 对账据此在容量释放后清除配额冲突）；某个观察者抛错不影响其他观察者与套餐刷新
+│   ├── guest-workspace.ts  # guest workspace 的纯函数规划：createGuestWorkspaceSeed()（自动创建的 workspace、Default 集合与 kv["guest-workspace-provenance-v1"]）、isUntouchedGuestWorkspace()、selectGuestMigrationTarget()、planGuestWorkspaceMigration()（得出 discard / migrate / conflict）
+│   ├── guest-workspace-reconciliation.ts # guest workspace 并入账号时的对账（读写 IDB 与三个 store）：prepareGuestWorkspaceForPull()（首次 pull 合并前丢弃未改动的 seed）、confirmGuestWorkspaceFromPull()、resolveGuestPushRejections()（workspace 配额被拒时迁移到已有 workspace 或记冲突）、clearCapacityResolvedConflicts()、getPersistentSyncErrorKey()、sweepAllUnsynced()
+│   ├── guest-workspace-orphan-recovery.ts # 旧版遗留孤儿的恢复：recoverLegacyGuestWorkspaceOrphans()（App.tsx 调其 Safely 版）为找不到 workspace 记录的集合/保存组重建一个已软删除的 Recovered Workspace 并写入 delete 意图，结果记在 kv["guest-workspace-orphan-recovery-v1"]，已有记录则不再重复；restoreRecoveredGuestAggregate()
 │   ├── utils.ts            # cn() 等工具函数
+│   ├── theme.ts            # 主题：Theme（light / dark / system）、ThemeContext、useTheme()、useThemeState()（存 localStorage["theme"]，给 <html> 切换 dark 类，system 时跟随系统偏好，跨页面经 storage 事件同步）、resolveTheme()
 │   ├── storage.ts          # popup 用的轻量 IndexedDB 读写工具：getWorkspaceState() 读工作区/集合/标签；storageService.addBookmark/addTag 直接写 IDB（seq: 0）
+│   ├── auth-session.ts     # 认证会话状态（纯函数）：resolveAuthSessionStatus()（guest / unverified / offline / verified）、canStartSync()、shouldInitializeGuestWorkspace()、shouldResetLocalData()；resolveAuthDialogPresentation()、switchAuthAccount() 决定 AuthDialog 的开关、视图与能否关闭
 │   ├── auth-storage-adapter.ts    # Zustand persist 适配器：accessToken → session storage，其余 → local storage；含旧版迁移路径
 │   ├── sync-recovery.ts           # 401 时保存同步快照；内存缓冲区 + chrome.storage.session 双层持久化（页面重载后仍可恢复）；SyncQueue 构造时通过 `loadSyncRecoverySnapshot()` 异步读取并重入队列
 │   ├── chrome-storage-adapter.ts  # 通用 Zustand persist 的 chrome.storage 适配器（非 auth 用）
@@ -157,7 +172,15 @@ TabSlate/
 │   ├── bookmark-utils.ts   # normalizeFavicon()、findDuplicateBookmark()、normalizeUrl()、getNormalizedUrlSet()
 │   ├── url-match.ts        # 重复检测 URL 规则：strictUrlKey()（拦截）/ looseUrlKey()（提示）/ findUrlMatches()
 │   ├── tag-cloud.ts        # 侧栏标签云：orderTagsByUsage()、visibleRootTags()（顶层上限 12）、rootTagId()
+│   ├── tag-tree.ts         # 标签树模型（纯函数）：buildTagTree()（只修正显示用的边：父级缺失或已删除的标签当顶层，成环处断开，不改存储的记录；同级按界面语言排序）、tagAncestors() / tagDescendants() / tagPath() / displayTagPath()、expandTagSelection()、resolveTagPath()（解析 a/b/c 形式的路径输入，复用或新建各级，层级深度 ≤ 5）、searchTagPaths()
+│   ├── tag-name.ts         # 标签名规则：normalizeTagName()（去空白、转小写，用于判重）、tagNameError()（空、含 /、超过 MAX_TAG_NAME_LENGTH = 50、重名）
+│   ├── tag-counts.ts       # countTagUsage()：每个标签的使用次数（书签对所挂标签及其祖先各计一次）、unusedTagIds()
+│   ├── tag-mutations.ts    # 标签树变更的纯函数规划：planTagEdit()（改名、改色、移动）、planTagDeletion()（子标签上提）、planTagMerge()、tagTargetError()；校验成环、层级深度（≤ 5）与同级重名，产出 TagMutationPlan { upserts, tombstones, replacements }
+│   ├── tag-persistence.ts  # 标签变更落盘：commitTagMutation() 在单个 IDB 事务里写 tags，并按 replacements 改写三个书签 bucket 的标签，期间标签记录有变抛 TagMutationStaleError、超出配额抛 TagMutationQuotaError；serializeTagMutation() 串行化变更，tagMutationSession() / invalidateTagMutations() 让进行中的变更作废
+│   ├── tag-sync-recovery.ts # 标签推送被拒后的恢复：isTagParentRejection() / isTagDeletionRejection()；reconcileRejectedTagParents() 依据完整 pull 的结果还原被拒的父级改动，或结清被拒的删除（经 workspace-store）
 │   ├── duplicate-lookup.ts # findVisibleDuplicates()：只匹配可见书签，附带集合/工作区位置
+│   ├── collection-utils.ts # compareActiveCollections()：活跃集合的统一排序（Default 置顶，其余按 position 降序）
+│   ├── workspace-visibility.ts # 工作区可见性规则：isActiveWorkspace()、getActiveWorkspaceCollections() / getActiveWorkspaceCollectionIds()（只含活跃工作区下的活跃集合，工作区已删除时为空）、resolveActiveWorkspaceCollectionTarget()；purgeTargetsRemainVisible() 在永久删除前按最新状态重验目标
 │   ├── view-preferences.ts # 书签视图偏好：类型、校验、本机 kv 与 /preferences 读写、updatedAt 先后判定
 │   ├── display-preferences.ts # 本机显示偏好：kv["content-display-prefs"] / ["collapsed-collections"] / ["tabs-rail-open"] 的校验与读写
 │   ├── shelf-rows.ts       # 书架视图的行模型：列数、预览容量、buildShelfRows（行、viewOrder、onScreenOrder）
@@ -173,11 +196,29 @@ TabSlate/
 │   ├── restore-target.ts   # 从回收站恢复时的目标收藏集（原处、同名、默认）
 │   ├── message-ref.ts      # 不在组件里时用的 message key 与参数，及 translateMessage
 │   ├── editable-target.ts  # isEditableTarget：键盘快捷键要让给输入框
+│   ├── platform.ts         # isMacPlatform()、isToggleSelectionClick()：Cmd（macOS）/ Ctrl（其他平台）+点击切换多选
 │   ├── bookmark-display.ts # 常用栏名称、列表日期
 │   ├── route-titles.ts     # 路由标题的 message key；哪些路由是书签列表
 │   ├── reveal-bookmark.ts  # revealBookmark(id)：切换到书签所在工作区/集合、清空筛选并高亮
+│   ├── highlight-link.ts   # HIGHLIGHT_PARAM：定位深链 newtab.html#/?highlight=<id> 的参数名；不引入 store，popup 用它拼链接，useHighlightDeepLink 读取
 │   ├── context-menu-save.ts # 右键菜单保存的重复判定（严格规则，当前工作区）
+│   ├── bookmark-dialog-events.ts # 书签对话框的打开事件：openBookmarkDialog({ bookmarkId?, focus? })、OPEN_BOOKMARK_DIALOG_EVENT、readOpenBookmarkDialogRequest()（BookmarkDialog 容错读取）
+│   ├── bookmark-clipboard.ts     # 复制链接的文本：formatLinkList()（每行一个网址）、formatMarkdownLinkList()（`- [标题](网址)`，已转义，可直接粘进 Markdown）
+│   ├── bulk-tags.ts        # 批量 Tags 菜单的三态：tagCheckStates()（全部有 / 部分有 / 都没有）、nextTagCheckState()、bulkTagPatches()（把改过的行转成每个书签的 tags 补丁，没变化的书签不产生补丁）
+│   ├── linkify.ts          # linkifySegments()：把备注文本切成文字与 http(s) 链接段（保留成对括号，排除句末标点与中日韩标点）；调用方渲染为 React 元素，不用 HTML
+│   ├── import-types.ts     # 导入共用类型：ValidationResult、ImportTagOptions、ImportPlan、ImportCommitResult
+│   ├── import-chrome.ts    # Chrome 书签导出（Netscape HTML）：validateChromeFile()、parseChromeHTML()（根文件夹下的零散书签与每个一级子文件夹各成一个集合，更深层级记入 folderPath）、buildChromeImportPlan()（只收 http / https / ftp / ftps，可跳过重复）
+│   ├── import-toby.ts      # Toby 导出（JSON v3）：validateTobyFile()、parseTobyJSON()、buildTobyImportPlan()（每个列表一个集合，列表标签复用或新建为顶层标签，自定义标题与描述优先，可跳过重复）
+│   ├── import-tags.ts      # addImportTags()：为 ImportPlan 加来源标签树（根标签名由调用方给出，顶层重名加 (2) 后缀；Chrome 另按集合名与至多 3 层文件夹建子标签），标签配额不足时降为只建根标签或不建（provenance.mode）；normalizeImportSegment()（标签名里的 / 换成全角 ／）
 │   ├── browser/            # 浏览器差异封装：data-collection（Firefox 同意）、action-badge（保存角标）、commands（保存与全局搜索快捷键）等
+│   │   ├── action-badge.ts # flashSaveBadge()：右键保存后在发起保存的 tab 上短暂显示角标（成功为绿色 ✓，重复为琥珀色短文本并改工具栏提示），每个 tab 独立 3 秒计时
+│   │   ├── capabilities.ts # 功能开关：supportsTabGroups()、supportsDynamicContentScripts()、supportsDefaultEngineSearch()（这三项目前恒为 true）、usesFirefoxSearchNamespace()（Firefox 构建为 true）
+│   │   ├── commands.ts     # findSaveShortcut() / findSearchShortcut()：从 chrome.commands.getAll() 的结果里取保存（_execute_action）与全局搜索（open-search）绑定的快捷键，未设置返回空串
+│   │   ├── data-collection-permissions.ts # Firefox 数据收集类别：FIREFOX_REQUIRED_DATA_COLLECTION / FIREFOX_ACCOUNT_DATA_COLLECTION / FIREFOX_SETTINGS_DATA_COLLECTION；manifest（wxt.config.ts）与运行时共用，不含 import 以便构建时直接加载
+│   │   ├── data-collection.ts # Firefox 数据收集同意的检查与请求：hasAccountDataConsent() / requestAccountDataConsent()、hasSettingsSyncConsent() / requestSettingsSyncConsent() / removeSettingsSyncConsent()、subscribeToPermissionChanges()；非 Firefox 构建恒为已同意，request* 必须在用户输入事件里、任何 await 之前调用
+│   │   ├── env.ts          # 构建判断：getBrowserBuild()（import.meta.env.BROWSER）、isFirefoxBuild()、isChromiumBuild()
+│   │   ├── search.ts       # runWebSearch({ text, disposition })：把网页搜索交给浏览器默认搜索引擎（Chromium 用 chrome.search.query，Firefox 用 browser.search.query）
+│   │   └── storage-session.ts # restrictSessionStorageToTrustedContexts()：background 启动时把 chrome.storage.session 限制在受信任上下文（content script 读不到 accessToken）；Firefox 构建直接跳过
 │   ├── analytics.ts        # 匿名分析模块；`analytics.init()` + `analytics.track(name, props?)`；fire-and-forget POST 到自部署 OpenPanel `/api/track`；两个 env var 均为空时 no-op；Firefox 构建（编译期 `import.meta.env.FIREFOX`）导出 no-op 客户端；session ID 存 `chrome.storage.local["tabslate-analytics-id"]`
 │   └── chrome/
 │       ├── tabs.ts         # Chrome tabs API 封装
