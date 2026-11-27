@@ -166,6 +166,10 @@ export function GroupCard({ group, tabs, onJoinRequest }: GroupCardProps) {
   }, [saveGroupAsCollection, group.id]);
 
   const handleSaveAsGroup = useCallback(() => {
+    // Both controls are disabled for a group with no tabs; this keeps a stray click from saving an empty group.
+    if (tabs.length === 0) {
+      return;
+    }
     const { createGroup, addTabToGroup } = useGroupsStore.getState();
     const workspaceState = useWorkspaceStore.getState();
     const activeWorkspace = workspaceState.workspaces.find(
@@ -223,6 +227,7 @@ export function GroupCard({ group, tabs, onJoinRequest }: GroupCardProps) {
           size="icon-xs"
           className="size-6 text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
           onClick={handleSaveAsGroup}
+          disabled={tabs.length === 0}
           title={t("tabsPanel_saveAsGroup")}
         >
           <Save className="size-3.5" />
@@ -321,7 +326,7 @@ export function GroupCard({ group, tabs, onJoinRequest }: GroupCardProps) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={handleSaveAsGroup}>
+          <DropdownMenuItem disabled={tabs.length === 0} onClick={handleSaveAsGroup}>
             <Layers className="size-4 mr-2" />
             {t("tabsPanel_saveAsGroup")}
           </DropdownMenuItem>

@@ -1,13 +1,13 @@
 // @ts-expect-error Bun provides this test module at runtime.
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
-import { createElement } from "react";
+import { act, createElement } from "react";
 import type { UseDroppableArguments } from "@dnd-kit/core";
 import type { BrowserTabGroup } from "@/lib/chrome/tab-groups";
 import type { BrowserTab } from "@/lib/chrome/tabs";
 import type { DragData } from "@/lib/drag-data";
 import { chromeGroupDropId } from "@/lib/drop-ids";
 import { createModuleReplacer, importFresh } from "./helpers/module-replacer";
-import { installAppModules, render, setupDom, teardownDom, type AppModules, type RenderResult } from "./helpers/dom-environment";
+import { click, getBySelector, installAppModules, openDropdown, render, setupDom, teardownDom, type AppModules, type RenderResult } from "./helpers/dom-environment";
 import { makeWorkspace } from "./helpers/library-fixtures";
 import { installQuietTabsStore } from "./helpers/virtualizer";
 
@@ -15,6 +15,7 @@ type DndState = ReturnType<typeof import("@/components/dashboard/tabs-dnd-provid
 
 const replacer = createModuleReplacer();
 let app: AppModules;
+let useGroupsStore: typeof import("@/store/groups-store").useGroupsStore;
 let GroupCard: typeof import("@/components/dashboard/tabs-panel/group-card").GroupCard;
 let view: RenderResult | null = null;
 let dnd: DndState = { activeData: null, overCollectionId: null, highlightedDropId: null };
@@ -42,6 +43,10 @@ const tabGroupDrag: DragData = {
 beforeAll(async () => {
   setupDom();
   app = await installAppModules(replacer);
+  // The card reads the groups store inside its save handler, so the test must look at the copy the card imports.
+  const groups = await importFresh<typeof import("@/store/groups-store")>("store/groups-store.ts");
+  await replacer.replace("@/store/groups-store", groups);
+  useGroupsStore = groups.useGroupsStore;
   await installQuietTabsStore(replacer);
   const realDnd = await import("@/components/dashboard/tabs-dnd-provider");
   await replacer.replace("@/components/dashboard/tabs-dnd-provider", { ...realDnd, useTabsDndContext: () => dnd });
@@ -74,6 +79,7 @@ beforeEach(() => {
   pointerOver = false;
   droppableIds.clear();
   app.useWorkspaceStore.setState({ activeWorkspaceId: "home", workspaces: [makeWorkspace("home")], collections: [] });
+  useGroupsStore.setState({ groups: [], groupTabs: [] });
 });
 
 function renderCard(tabs: BrowserTab[] = [makeTab(1)]): void {
@@ -135,5 +141,85 @@ describe("GroupCard drop highlight", () => {
     renderCard();
     expect(isHighlighted()).toBe(true);
     expect(hasDropLine()).toBe(true);
+  });
+});
+
+const SAVE_AS_GROUP = "tabsPanel_saveAsGroup";
+
+/** The save button in the card header. */
+const headerSaveButton = () => getBySelector<HTMLButtonElement>(`button[title="${SAVE_AS_GROUP}"]`, cardRoot());
+
+/** Opens the card's ⋯ menu and returns its "save as group" item. */
+async function openSaveAsGroupItem(): Promise<HTMLElement> {
+  // The menu positions itself in a microtask, which has to settle inside act.
+  await act(async () => {
+    openDropdown(getBySelector('[aria-haspopup="menu"]', cardRoot()));
+  });
+  const item = Array.from(document.querySelectorAll<HTMLElement>('[data-slot="dropdown-menu-item"]'))
+    .find((candidate) => candidate.textContent?.trim() === SAVE_AS_GROUP);
+  if (!item) {
+    throw new Error("The ⋯ menu has no save as group item");
+  }
+  return item;
+}
+
+/** The "saved N" chip a save leaves in the card header. */
+const showsSavedResult = () => (cardRoot().textContent ?? "").includes("tabsPanel_saved");
+
+describe("GroupCard save as saved group", () => {
+  // getCurrentWindowTabs drops non-user tabs, so a browser group holding only chrome:// pages or the
+  // new tab page reaches the card with no tabs. Dragging such a group is already refused.
+  describe("with no tabs", () => {
+    test("the header button is disabled", () => {
+      renderCard([]);
+      expect(headerSaveButton().disabled).toBe(true);
+    });
+
+    test("the header button creates no saved group", () => {
+      renderCard([]);
+      click(headerSaveButton());
+      expect(useGroupsStore.getState().groups).toEqual([]);
+      expect(showsSavedResult()).toBe(false);
+    });
+
+    test("the ⋯ menu item is disabled", async () => {
+      renderCard([]);
+      expect((await openSaveAsGroupItem()).getAttribute("aria-disabled")).toBe("true");
+    });
+
+    test("the ⋯ menu item creates no saved group, even when a click reaches it", async () => {
+      // Radix still runs a disabled item's onClick when a click is dispatched on it, so the handler must refuse by itself.
+      renderCard([]);
+      click(await openSaveAsGroupItem());
+      expect(useGroupsStore.getState().groups).toEqual([]);
+      expect(showsSavedResult()).toBe(false);
+    });
+  });
+
+  describe("with one tab", () => {
+    const expectOneSavedGroupHoldingTheTab = () => {
+      const { groups, groupTabs } = useGroupsStore.getState();
+      expect(groups).toHaveLength(1);
+      expect(groups[0]).toMatchObject({ name: GROUP.title, color: GROUP.color, isCompact: false, workspaceId: "home" });
+      expect(groupTabs.map(({ groupId, title, url }) => ({ groupId, title, url }))).toEqual([
+        { groupId: groups[0].id, title: "Tab 1", url: "https://example.com/1" },
+      ]);
+      expect(cardRoot().textContent).toContain("tabsPanel_saved[1]");
+    };
+
+    test("the header button is enabled and saves a group holding that tab", () => {
+      renderCard([makeTab(1)]);
+      expect(headerSaveButton().disabled).toBe(false);
+      click(headerSaveButton());
+      expectOneSavedGroupHoldingTheTab();
+    });
+
+    test("the ⋯ menu item is enabled and saves a group holding that tab", async () => {
+      renderCard([makeTab(1)]);
+      const item = await openSaveAsGroupItem();
+      expect(item.getAttribute("aria-disabled")).toBeNull();
+      click(item);
+      expectOneSavedGroupHoldingTheTab();
+    });
   });
 });
