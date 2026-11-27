@@ -1097,8 +1097,8 @@ export function TrashContent() {
                 selectedBmIds={selectedBmIds}
                 onToggleBm={toggleBm}
                 onPermanentlyDelete={() => requestConfirm(
-                  "Delete collection permanently?",
-                  `"${col.name}" and all its bookmarks will be permanently deleted.`,
+                  t("trashContent_collectionDeleteConfirmTitle"),
+                  t("trashContent_collectionDeleteConfirmDesc", [col.name]),
                   () => permanentlyDeleteCollection(col.id)
                 )}
               />
@@ -1143,8 +1143,8 @@ export function TrashContent() {
                   })
                 )}
                 onPermanentlyDeleteTab={(tabId) => requestConfirm(
-                  "Delete tab permanently?",
-                  "This tab will be permanently deleted and cannot be recovered.",
+                  t("trashContent_tabDeleteConfirmTitle"),
+                  t("trashContent_tabDeleteConfirmDesc"),
                   () => {
                     if (!purgeTargetsStillVisible({ tabIds: [tabId] })) {
                       rejectStalePurge();
@@ -1166,8 +1166,8 @@ export function TrashContent() {
               selected={selectedBmIds.has(bookmark.id)}
               onSelect={() => toggleBm(bookmark.id)}
               onPermanentlyDelete={() => requestConfirm(
-                "Delete bookmark permanently?",
-                `"${bookmark.title}" will be permanently deleted and cannot be recovered.`,
+                t("trashContent_bookmarkDeleteConfirmTitle"),
+                t("trashContent_bookmarkDeleteConfirmDesc", [bookmark.title]),
                 () => {
                   if (!purgeTargetsStillVisible({ bookmarkIds: [bookmark.id] })) {
                     rejectStalePurge();
@@ -1183,8 +1183,8 @@ export function TrashContent() {
         {totalCount === 0 && (
           <EmptyState
             icon={Trash2}
-            title="Trash is empty"
-            description="Deleted bookmarks, collections, and groups will appear here."
+            title={t("trashContent_emptyTitle")}
+            description={t("trashContent_emptyDesc")}
           />
         )}
       </div>

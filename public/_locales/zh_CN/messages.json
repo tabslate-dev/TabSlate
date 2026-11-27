@@ -1396,6 +1396,34 @@
       }
     }
   },
+  "trashContent_collectionDeleteConfirmTitle": {
+    "message": "确定永久删除收藏集？"
+  },
+  "trashContent_collectionDeleteConfirmDesc": {
+    "message": "“$1”及其中的所有书签都将被永久删除。",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "trashContent_tabDeleteConfirmTitle": {
+    "message": "确定永久删除标签页？"
+  },
+  "trashContent_tabDeleteConfirmDesc": {
+    "message": "此标签页将被永久删除且无法恢复。"
+  },
+  "trashContent_bookmarkDeleteConfirmTitle": {
+    "message": "确定永久删除书签？"
+  },
+  "trashContent_bookmarkDeleteConfirmDesc": {
+    "message": "“$1”将被永久删除且无法恢复。",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
   "trashContent_groupPurgeOffline": {
     "message": "请连接服务器后再永久删除此分组。"
   },
@@ -1511,6 +1539,12 @@
   },
   "trashContent_emptyTrash": {
     "message": "清空回收站"
+  },
+  "trashContent_emptyTitle": {
+    "message": "回收站为空"
+  },
+  "trashContent_emptyDesc": {
+    "message": "已删除的书签、收藏集和分组将显示在此处。"
   },
   "trashContent_deleteConfirmTitle_one": {
     "message": "确定永久删除这 $1 个项目？",

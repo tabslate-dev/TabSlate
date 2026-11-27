@@ -1389,7 +1389,35 @@
     "message": "Delete group permanently?"
   },
   "trashContent_groupDeleteConfirmDesc": {
-    "message": "\"$1\" and all its tabs will be permanently deleted.",
+    "message": "“$1” and all its tabs will be permanently deleted.",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "trashContent_collectionDeleteConfirmTitle": {
+    "message": "Delete collection permanently?"
+  },
+  "trashContent_collectionDeleteConfirmDesc": {
+    "message": "“$1” and all its bookmarks will be permanently deleted.",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "trashContent_tabDeleteConfirmTitle": {
+    "message": "Delete tab permanently?"
+  },
+  "trashContent_tabDeleteConfirmDesc": {
+    "message": "This tab will be permanently deleted and cannot be recovered."
+  },
+  "trashContent_bookmarkDeleteConfirmTitle": {
+    "message": "Delete bookmark permanently?"
+  },
+  "trashContent_bookmarkDeleteConfirmDesc": {
+    "message": "“$1” will be permanently deleted and cannot be recovered.",
     "placeholders": {
       "1": {
         "content": "$1"
@@ -1511,6 +1539,12 @@
   },
   "trashContent_emptyTrash": {
     "message": "Empty Trash"
+  },
+  "trashContent_emptyTitle": {
+    "message": "Trash is empty"
+  },
+  "trashContent_emptyDesc": {
+    "message": "Deleted bookmarks, collections, and groups will appear here."
   },
   "trashContent_deleteConfirmTitle_one": {
     "message": "Delete $1 item permanently?",
