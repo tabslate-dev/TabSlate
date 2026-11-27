@@ -18,7 +18,7 @@ import { revealBookmark } from "@/lib/reveal-bookmark";
 import type { Bookmark, BookmarkBatchPatch } from "@/lib/types";
 import { getActiveWorkspaceCollections, isActiveWorkspace, resolveActiveWorkspaceCollectionTarget } from "@/lib/workspace-visibility";
 import { bookmarksAsArray, useBookmarksStore } from "@/store/bookmarks-store";
-import { resolveAcceptLanguage } from "@/store/i18n-store";
+import { resolveDisplayLocale } from "@/store/i18n-store";
 import { useWorkspaceStore } from "@/store/workspace-store";
 
 /** The notes field shows a counter above this length. */
@@ -170,7 +170,7 @@ export function BookmarkForm({ bookmark, focus, onDone, onCancel }: BookmarkForm
   }, [duplicateUrl, bookmark, storedBookmarks, collections, workspaces]);
 
   const dateFormat = React.useMemo(
-    () => new Intl.DateTimeFormat(resolveAcceptLanguage(language), { dateStyle: "medium" }),
+    () => new Intl.DateTimeFormat(resolveDisplayLocale(language), { dateStyle: "medium" }),
     [language],
   );
 

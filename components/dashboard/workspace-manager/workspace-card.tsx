@@ -9,6 +9,7 @@ import {
   WORKSPACE_GRADIENTS,
 } from "@/store/workspace-store";
 import { useTranslation } from "@/hooks/use-translation";
+import { resolveDisplayLocale } from "@/store/i18n-store";
 import type { WorkspaceAggregateCounts } from "./model";
 
 export interface WorkspaceCardProps {
@@ -55,7 +56,7 @@ export const WorkspaceCard = React.memo(function WorkspaceCard({
   onRestore,
   onPermanentlyDelete,
 }: WorkspaceCardProps) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const deleted = workspace.deletedAt !== undefined;
   const workspaceColor = WORKSPACE_COLORS.find((color) => color === workspace.color);
   const gradient = workspaceColor
@@ -107,7 +108,7 @@ export const WorkspaceCard = React.memo(function WorkspaceCard({
             <div className="mt-2 space-y-1 text-xs text-muted-foreground">
               {workspace.deletedAt !== undefined && (
                 <p>{t("workspaceManager_deletedAt", [
-                  new Intl.DateTimeFormat().format(new Date(workspace.deletedAt)),
+                  new Intl.DateTimeFormat(resolveDisplayLocale(language)).format(new Date(workspace.deletedAt)),
                 ])}</p>
               )}
               <p>{retentionLabel}</p>

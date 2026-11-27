@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { ImportDialog } from "@/components/dashboard/import-dialog";
 import { usePlanStore } from "@/store/plan-store";
 import { useAuthStore } from "@/store/auth-store";
+import { resolveDisplayLocale } from "@/store/i18n-store";
 import { ApiError } from "@/lib/api";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -178,7 +179,8 @@ function DeleteAccountDialog({
 }
 
 export function SettingsDialog({ open, onOpenChange, initialTab = "general" }: SettingsDialogProps) {
-  const { t, tNode } = useTranslation();
+  const { t, tNode, language } = useTranslation();
+  const dateLocale = resolveDisplayLocale(language);
   const [activeTab, setActiveTab] = React.useState<"general" | "plan" | "account">("general");
 
   React.useEffect(() => {
@@ -361,7 +363,7 @@ export function SettingsDialog({ open, onOpenChange, initialTab = "general" }: S
                     {subscription && subscription.plan !== "free" && subscription.expires_at && (
                       <p className="text-xs text-muted-foreground mt-1">
                         {t(subscription.status === "ACTIVE" ? "settings_planRenewsOn" : "settings_planExpiresOn", [
-                          new Date(subscription.expires_at * 1000).toLocaleDateString("en-US", {
+                          new Date(subscription.expires_at * 1000).toLocaleDateString(dateLocale, {
                             month: "short",
                             day: "numeric",
                             year: "numeric",
@@ -453,7 +455,7 @@ export function SettingsDialog({ open, onOpenChange, initialTab = "general" }: S
                   <div className="flex items-center justify-between">
                     <span className="text-muted-foreground text-xs">{t("settings_accountMemberSince")}</span>
                     <span className="font-medium text-xs">
-                      {user ? new Date(user.created_at * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : ""}
+                      {user ? new Date(user.created_at * 1000).toLocaleDateString(dateLocale, { month: "short", day: "numeric", year: "numeric" }) : ""}
                     </span>
                   </div>
                 </div>
@@ -467,7 +469,7 @@ export function SettingsDialog({ open, onOpenChange, initialTab = "general" }: S
                     <p className="text-sm font-semibold">{t("settings_accountDeletionPendingTitle")}</p>
                     <p className="text-xs text-muted-foreground">
                       {t("settings_accountDeletionPendingDesc", [
-                        new Date(user.deletion_scheduled_at * 1000).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" }),
+                        new Date(user.deletion_scheduled_at * 1000).toLocaleDateString(dateLocale, { month: "long", day: "numeric", year: "numeric" }),
                       ])}
                     </p>
                   </div>

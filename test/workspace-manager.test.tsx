@@ -20,6 +20,7 @@ if (runsInIsolatedProcess(import.meta.filename)) {
           : [];
         return `${key}${values.length > 0 ? `:${values.join("|")}` : ""}`;
       },
+      language: "en",
     }),
   }));
 

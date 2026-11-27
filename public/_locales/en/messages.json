@@ -2617,5 +2617,9 @@
   },
   "groupDetail_dropToAdd": {
     "message": "Drop to add to group"
+  },
+  "i18n_dateLocale": {
+    "message": "en",
+    "description": "The locale tag of this file's language (English). Used to format dates in the language the interface is shown in. Do not translate it: it must always name this file's language."
   }
 }

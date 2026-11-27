@@ -12,7 +12,7 @@ import { findSearchShortcut } from "@/lib/browser/commands";
 import { isBookmarkListRoute, routeTitleKey } from "@/lib/route-titles";
 import { useBookmarksStore } from "@/store/bookmarks-store";
 import { useContentSummaryStore } from "@/store/content-summary-store";
-import { resolveAcceptLanguage } from "@/store/i18n-store";
+import { resolveDisplayLocale } from "@/store/i18n-store";
 import { useSettingsStore } from "@/store/settings-store";
 import { useTabsStore } from "@/store/tabs-store";
 import { useWorkspaceStore } from "@/store/workspace-store";
@@ -45,7 +45,7 @@ function useMinuteClock(): Date {
 function TopBarClock() {
   const { language } = useTranslation();
   const now = useMinuteClock();
-  const locale = resolveAcceptLanguage(language);
+  const locale = resolveDisplayLocale(language);
   const time = React.useMemo(
     () => new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now),
     [locale, now],

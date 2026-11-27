@@ -7,7 +7,7 @@ import { formatListDate, listTimestamp } from "@/lib/bookmark-display";
 import type { Bookmark } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useBookmarksStore } from "@/store/bookmarks-store";
-import { resolveAcceptLanguage } from "@/store/i18n-store";
+import { resolveDisplayLocale } from "@/store/i18n-store";
 import { cardStateClassName } from "./card-state";
 import { CardStatus } from "./card-status";
 import { HoverActions } from "./hover-actions";
@@ -32,7 +32,7 @@ export function ListCard({ bookmark, isHighlighted }: ListCardProps) {
   const card = useBookmarkCard(bookmark);
   const timestamp = listTimestamp(bookmark, sortBy);
   const date = React.useMemo(
-    () => (timestamp > 0 ? formatListDate(timestamp, Date.now(), resolveAcceptLanguage(language)) : ""),
+    () => (timestamp > 0 ? formatListDate(timestamp, Date.now(), resolveDisplayLocale(language)) : ""),
     [timestamp, language],
   );
   return (
