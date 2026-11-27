@@ -1983,6 +1983,15 @@
   "sidebar_navLabel": {
     "message": "Navigation"
   },
+  "sidebar_toggle": {
+    "message": "Toggle Sidebar"
+  },
+  "sidebar_mobileTitle": {
+    "message": "Sidebar"
+  },
+  "sidebar_mobileDescription": {
+    "message": "Displays the mobile sidebar."
+  },
   "tagTreePicker_root": {
     "message": "Top level (no parent)"
   },

@@ -1983,6 +1983,15 @@
   "sidebar_navLabel": {
     "message": "导航"
   },
+  "sidebar_toggle": {
+    "message": "切换侧边栏"
+  },
+  "sidebar_mobileTitle": {
+    "message": "侧边栏"
+  },
+  "sidebar_mobileDescription": {
+    "message": "显示移动端侧边栏。"
+  },
   "tagTreePicker_root": {
     "message": "顶级（无父级）"
   },
