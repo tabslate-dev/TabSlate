@@ -1568,6 +1568,26 @@
   "languageSelector_auto": {
     "message": "Auto Detect"
   },
+  "themeToggle_selectTheme": {
+    "message": "Select theme"
+  },
+  "themeToggle_tooltip": {
+    "message": "Theme: $1",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "themeToggle_light": {
+    "message": "Light"
+  },
+  "themeToggle_dark": {
+    "message": "Dark"
+  },
+  "themeToggle_system": {
+    "message": "System"
+  },
   "workspaceManager_title": {
     "message": "Workspace management"
   },

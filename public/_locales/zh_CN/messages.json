@@ -1568,6 +1568,26 @@
   "languageSelector_auto": {
     "message": "自动检测"
   },
+  "themeToggle_selectTheme": {
+    "message": "选择主题"
+  },
+  "themeToggle_tooltip": {
+    "message": "主题：$1",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "themeToggle_light": {
+    "message": "浅色"
+  },
+  "themeToggle_dark": {
+    "message": "深色"
+  },
+  "themeToggle_system": {
+    "message": "跟随系统"
+  },
   "workspaceManager_title": {
     "message": "Workspace 管理"
   },
