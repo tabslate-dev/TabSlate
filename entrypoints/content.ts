@@ -50,7 +50,8 @@ export default defineContentScript({
         onMount(uiContainer) {
           const iframe = document.createElement("iframe");
           iframe.src = chrome.runtime.getURL(`search-overlay.html?session=${encodeURIComponent(session)}`);
-          iframe.title = "TabSlate Search";
+          // A content script has no store, so the name follows the browser's UI language, not the in-app setting.
+          iframe.title = chrome.i18n.getMessage("searchOverlay_frameTitle");
           iframe.style.cssText =
             "position:fixed;inset:0;width:100%;height:100%;border:none;background:transparent;";
           uiContainer.appendChild(iframe);

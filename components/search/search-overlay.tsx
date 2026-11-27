@@ -138,8 +138,8 @@ export function SearchOverlay({ onClose, session }: Props) {
             <div className="max-h-[55vh] overflow-y-auto">
               {bookmarkResults.length > 0 && (
                 <section>
-                  <div className="px-4 py-2 text-xs font-semibold text-muted-foreground flex items-center gap-1.5 bg-muted/40 border-b border-border">
-                    <BookmarkIcon className="size-3" /> BOOKMARKS
+                  <div className="px-4 py-2 text-xs font-semibold uppercase text-muted-foreground flex items-center gap-1.5 bg-muted/40 border-b border-border">
+                    <BookmarkIcon className="size-3" /> {t("search_bookmarks")}
                   </div>
                   <div className="px-2 py-1 flex flex-col gap-0.5">
                     {bookmarkResults.map((bm, i) => (
@@ -158,7 +158,7 @@ export function SearchOverlay({ onClose, session }: Props) {
                             <span className="text-sm font-medium truncate text-foreground">{bm.title}</span>
                             {bm.isArchived && (
                               <span className="shrink-0 flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">
-                                <Archive className="size-2.5" /> Archived
+                                <Archive className="size-2.5" /> {t("search_archived")}
                               </span>
                             )}
                           </div>
@@ -172,8 +172,8 @@ export function SearchOverlay({ onClose, session }: Props) {
 
               {filteredTabs.length > 0 && (
                 <section>
-                  <div className="px-4 py-2 text-xs font-semibold text-muted-foreground flex items-center gap-1.5 bg-muted/40 border-b border-border">
-                    <Globe className="size-3" /> OPEN TABS
+                  <div className="px-4 py-2 text-xs font-semibold uppercase text-muted-foreground flex items-center gap-1.5 bg-muted/40 border-b border-border">
+                    <Globe className="size-3" /> {t("search_openTabs")}
                   </div>
                   <div className="px-2 py-1 flex flex-col gap-0.5">
                     {filteredTabs.map((tab, i) => {
@@ -206,7 +206,7 @@ export function SearchOverlay({ onClose, session }: Props) {
                 >
                   <Search className="size-4 shrink-0 text-muted-foreground" />
                   <span className="text-sm text-foreground">
-                    Search <span className="font-semibold">"{query}"</span> on the web
+                    {t("search_searchWeb", query)}
                   </span>
                 </button>
               </div>

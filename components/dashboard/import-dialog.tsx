@@ -37,6 +37,9 @@ type ImportSource = "toby" | "chrome";
 type ValidationPhase = "idle" | "validating" | "complete";
 type Translate = ReturnType<typeof useTranslation>["t"];
 
+/** How many steps the counter in the dialog's header counts: one for each member of ImportStep. */
+const IMPORT_STEP_COUNT = 4;
+
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -701,7 +704,7 @@ export function ImportDialog({ open, onOpenChange }: Props) {
           <DialogTitle>{dialogTitle}</DialogTitle>
           <DialogDescription>
             <span className="mr-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Step {step + 1} of 4
+              {t("import_stepIndicator", [String(step + 1), String(IMPORT_STEP_COUNT)])}
             </span>
             {stepDescription}
           </DialogDescription>
