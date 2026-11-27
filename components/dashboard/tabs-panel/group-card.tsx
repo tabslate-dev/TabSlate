@@ -34,6 +34,7 @@ import { DraggableTab } from "./draggable-tab";
 import { SaveCollectionDialog } from "./save-collection-dialog";
 import { useTabsDndContext } from "@/components/dashboard/tabs-dnd-provider";
 import type { TabGroupDragData } from "@/lib/drag-data";
+import { chromeGroupDropId } from "@/lib/drop-ids";
 import type { BrowserTabGroup } from "@/lib/chrome/tab-groups";
 import type { BrowserTab } from "@/lib/chrome/tabs";
 
@@ -110,12 +111,12 @@ export function GroupCard({ group, tabs, onJoinRequest }: GroupCardProps) {
     } as TabGroupDragData,
   });
 
-  const { setNodeRef: setDropRef, isOver: isTabOver } = useDroppable({
-    id: `group-drop-${group.id}`,
-  });
+  const dropId = chromeGroupDropId(group.id);
+  const { setNodeRef: setDropRef } = useDroppable({ id: dropId });
 
-  const { activeData } = useTabsDndContext();
-  const showDropIndicator = isTabOver && activeData?.type === "tab";
+  // Highlight only while the drop policy accepts a release here, not whenever the pointer is over the card.
+  const { highlightedDropId } = useTabsDndContext();
+  const isDropHighlighted = highlightedDropId === dropId;
 
   const toggleSelect = useCallback((tabId: number, checked: boolean) => {
     setSelected((prev) => {
@@ -362,7 +363,7 @@ export function GroupCard({ group, tabs, onJoinRequest }: GroupCardProps) {
       dragHandleProps={{ ...dragAttrs, ...dragListeners }}
       dropRef={setDropRef}
       isDragging={isGroupDragging}
-      isOver={isTabOver}
+      isOver={isDropHighlighted}
     >
       {(targetUnavailable || !targetIsActive) && (
         <Alert className="mb-3" variant="destructive">
@@ -370,7 +371,7 @@ export function GroupCard({ group, tabs, onJoinRequest }: GroupCardProps) {
           <AlertDescription>{t("workspaceVisibility_targetUnavailable")}</AlertDescription>
         </Alert>
       )}
-      {showDropIndicator && (
+      {isDropHighlighted && (
         <div className="h-0.5 rounded-full bg-primary/60 mx-1 mb-1" />
       )}
       {tabs.map((tab) => (

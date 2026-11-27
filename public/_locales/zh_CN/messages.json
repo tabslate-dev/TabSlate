@@ -2614,5 +2614,8 @@
   },
   "bookmarkCard_moveTo": {
     "message": "移动到…"
+  },
+  "groupDetail_dropToAdd": {
+    "message": "松开即可添加到此标签页组"
   }
 }

@@ -2614,5 +2614,8 @@
   },
   "bookmarkCard_moveTo": {
     "message": "Move to…"
+  },
+  "groupDetail_dropToAdd": {
+    "message": "Drop to add to group"
   }
 }

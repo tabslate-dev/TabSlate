@@ -2,6 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   SIDEBAR_GROUPS_DROP_ID,
+  chromeGroupDropId,
   contentCollectionDropId,
   isCollectionDropId,
   isContentCollectionDropId,
@@ -88,5 +89,10 @@ describe("other drop ids", () => {
     expect(parseChromeGroupDropId("group-drop-42")).toBe(42);
     expect(parseChromeGroupDropId("group-drop-x")).toBeNull();
     expect(parseChromeGroupDropId("saved-group-42")).toBeNull();
+  });
+
+  test("a browser tab group's drop id is built from its number and parses back", () => {
+    expect(chromeGroupDropId(42)).toBe("group-drop-42");
+    expect(parseChromeGroupDropId(chromeGroupDropId(42))).toBe(42);
   });
 });

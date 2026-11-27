@@ -73,6 +73,11 @@ export const SIDEBAR_GROUPS_DROP_ID = "sidebar-groups";
 
 const CHROME_GROUP_PREFIX = "group-drop-";
 
+/** Drop id of a `/tabs` group card, for the browser tab group `groupId`. */
+export function chromeGroupDropId(groupId: number) {
+  return `${CHROME_GROUP_PREFIX}${groupId}`;
+}
+
 /** The browser tab group behind a `/tabs` group card's drop id, or null. */
 export function parseChromeGroupDropId(dropId: string): number | null {
   if (!dropId.startsWith(CHROME_GROUP_PREFIX)) {

@@ -118,9 +118,11 @@ export function GroupDetail() {
     }
   }, [group, editing]);
 
-  const { setNodeRef: setDropRef, isOver } = useDroppable({ id: savedGroupDropId(groupId ?? "") });
-  const { activeData } = useTabsDndContext();
-  const isDragOver = isOver && (activeData?.type === "tab" || activeData?.type === "tab-group");
+  const dropId = savedGroupDropId(groupId ?? "");
+  const { setNodeRef: setDropRef } = useDroppable({ id: dropId });
+  // Highlight only while the drop policy accepts a release here, not whenever the pointer is over the card.
+  const { highlightedDropId } = useTabsDndContext();
+  const isDropHighlighted = highlightedDropId === dropId;
 
   const handleSaveGroup = React.useCallback(async (name: string) => {
     setIsSaving(true);
@@ -358,18 +360,18 @@ export function GroupDetail() {
         tabCount={groupTabs.length}
         titleSlot={titleSlot}
         headerActions={headerActions}
-        isOver={isDragOver}
+        isOver={isDropHighlighted}
         dropRef={setDropRef}
         className="max-w-[95%] mx-auto"
       >
-        {isDragOver && (
+        {isDropHighlighted && (
           <div className="flex items-center justify-center p-4 bg-primary/5 rounded-md border border-dashed border-primary/30 mb-2">
             <Layers className="size-5 text-primary mr-2" />
-            <span className="text-sm font-medium text-primary">Drop to add to group</span>
+            <span className="text-sm font-medium text-primary">{t("groupDetail_dropToAdd")}</span>
           </div>
         )}
 
-        {groupTabs.length === 0 && !isDragOver && (
+        {groupTabs.length === 0 && !isDropHighlighted && (
           <div className="flex flex-col items-center justify-center py-12 text-muted-foreground select-none">
             <Layers className="size-10 mb-3 opacity-30" />
             <p className="text-sm">No tabs in this group</p>
