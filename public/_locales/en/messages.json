@@ -2133,6 +2133,30 @@
   "collectionDialog_save": {
     "message": "Save"
   },
+  "groupDialog_title": {
+    "message": "New Saved Group"
+  },
+  "groupDialog_description": {
+    "message": "Create a new saved tab group with a name, color, and selected tabs."
+  },
+  "groupDialog_namePlaceholder": {
+    "message": "e.g. Work, Social..."
+  },
+  "groupDialog_showCompactName": {
+    "message": "Show compact name"
+  },
+  "groupDialog_showFullName": {
+    "message": "Show full name"
+  },
+  "groupDialog_themeColor": {
+    "message": "Theme Color"
+  },
+  "groupDialog_selectTabs": {
+    "message": "Select Tabs to Save"
+  },
+  "groupDialog_noOpenTabs": {
+    "message": "No open tabs found in current window."
+  },
   "duplicateNotice_alreadySaved": {
     "message": "Already saved in $1",
     "placeholders": {

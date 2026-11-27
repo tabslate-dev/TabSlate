@@ -2133,6 +2133,30 @@
   "collectionDialog_save": {
     "message": "保存"
   },
+  "groupDialog_title": {
+    "message": "新建已保存分组"
+  },
+  "groupDialog_description": {
+    "message": "创建新的已保存分组，设置名称、颜色并选择要保存的标签页。"
+  },
+  "groupDialog_namePlaceholder": {
+    "message": "例如：工作、社交…"
+  },
+  "groupDialog_showCompactName": {
+    "message": "显示简称"
+  },
+  "groupDialog_showFullName": {
+    "message": "显示全称"
+  },
+  "groupDialog_themeColor": {
+    "message": "主题颜色"
+  },
+  "groupDialog_selectTabs": {
+    "message": "选择要保存的标签页"
+  },
+  "groupDialog_noOpenTabs": {
+    "message": "当前窗口中未找到打开的标签页。"
+  },
   "duplicateNotice_alreadySaved": {
     "message": "已保存在 $1",
     "placeholders": {

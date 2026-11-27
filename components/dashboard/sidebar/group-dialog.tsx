@@ -18,6 +18,7 @@ import { useTabsStore } from "@/store/tabs-store";
 import { TAB_GROUP_COLOR_KEYS, type TabGroupColor } from "@/lib/chrome/tab-groups";
 import { TabRow } from "@/components/dashboard/tab-row";
 import type { BrowserTab } from "@/lib/chrome/tabs";
+import { useTranslation } from "@/hooks/use-translation";
 
 interface GroupDialogProps {
   open: boolean;
@@ -26,6 +27,7 @@ interface GroupDialogProps {
 }
 
 export function GroupDialog({ open, onOpenChange, onSubmit }: GroupDialogProps) {
+  const { t } = useTranslation();
   const openTabs = useTabsStore(s => s.openTabs);
   const loadTabs = useTabsStore(s => s.loadTabs);
 
@@ -53,6 +55,8 @@ export function GroupDialog({ open, onOpenChange, onSubmit }: GroupDialogProps) 
   }, []);
 
   const allSelected = selectedTabIds.size === openTabs.length;
+  // The invisible copy of this label holds the toggle's width, so switching to the full name does not resize it.
+  const compactNameLabel = t("groupDialog_showCompactName");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -62,7 +66,7 @@ export function GroupDialog({ open, onOpenChange, onSubmit }: GroupDialogProps) 
           action={(formData) => {
             if (selectedTabIds.size === 0) { return; }
             const name = formData.get("name") as string;
-            const selectedTabs = openTabs.filter((t) => selectedTabIds.has(t.id));
+            const selectedTabs = openTabs.filter((tab) => selectedTabIds.has(tab.id));
             onSubmit(name?.trim() || "", color, selectedTabs, isCompact);
             onOpenChange(false);
           }}
@@ -70,35 +74,35 @@ export function GroupDialog({ open, onOpenChange, onSubmit }: GroupDialogProps) 
           <DialogHeader className="p-4 border-b shrink-0 bg-background">
             <DialogTitle className="flex items-center gap-2 text-xl font-bold">
               <FolderPlus className="size-5 text-primary" />
-              New Saved Group
+              {t("groupDialog_title")}
             </DialogTitle>
             <DialogDescription className="sr-only">
-              Create a new saved tab group with a name, color, and selected tabs.
+              {t("groupDialog_description")}
             </DialogDescription>
           </DialogHeader>
 
           <div className="flex-1 overflow-y-auto p-4 space-y-6">
             <div className="space-y-4">
               <div className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 w-[70%]">
-                <FieldLabel htmlFor="group-name" className="col-span-2">Group Name</FieldLabel>
+                <FieldLabel htmlFor="group-name" className="col-span-2">{t("groupsPanel_groupName")}</FieldLabel>
                 <Input
                   id="group-name"
                   name="name"
                   defaultValue=""
-                  placeholder="e.g. Work, Social..."
+                  placeholder={t("groupDialog_namePlaceholder")}
                   autoFocus
                 />
                 <div className="flex items-center gap-1.5">
                   <Switch id="compact-name" checked={isCompact} onCheckedChange={setIsCompact} />
                   <div className="relative text-xs text-muted-foreground select-none whitespace-nowrap">
-                    <span className="invisible" aria-hidden>Show compact name</span>
-                    <span className="absolute top-0 left-0">{isCompact ? "Show compact name" : "Show full name"}</span>
+                    <span className="invisible" aria-hidden>{compactNameLabel}</span>
+                    <span className="absolute top-0 left-0">{isCompact ? compactNameLabel : t("groupDialog_showFullName")}</span>
                   </div>
                 </div>
               </div>
 
               <Field>
-                <FieldLabel>Theme Color</FieldLabel>
+                <FieldLabel>{t("groupDialog_themeColor")}</FieldLabel>
                 <ColorPicker value={color} onChange={setColor} />
               </Field>
             </div>
@@ -106,7 +110,7 @@ export function GroupDialog({ open, onOpenChange, onSubmit }: GroupDialogProps) 
             <div className="space-y-4">
               <div className="flex items-center justify-between border-b pb-2">
                 <Label className="text-sm font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-3">
-                  Select Tabs to Save
+                  {t("groupDialog_selectTabs")}
                   <span className="text-xs font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-full">
                     {selectedTabIds.size} / {openTabs.length}
                   </span>
@@ -115,18 +119,18 @@ export function GroupDialog({ open, onOpenChange, onSubmit }: GroupDialogProps) 
                   <button
                     type="button"
                     onClick={() =>
-                      setSelectedTabIds(allSelected ? new Set() : new Set(openTabs.map((t) => t.id)))
+                      setSelectedTabIds(allSelected ? new Set() : new Set(openTabs.map((tab) => tab.id)))
                     }
                     className="text-xs font-semibold text-primary hover:text-primary/80 transition-all hover:underline"
                   >
-                    {allSelected ? "Deselect All" : "Select All"}
+                    {allSelected ? t("archiveContent_deselectAll") : t("archiveContent_selectAll")}
                   </button>
                 )}
               </div>
 
               {openTabs.length === 0 ? (
                 <div className="py-20 text-center border-2 border-dashed rounded-2xl bg-muted/5">
-                  <p className="text-sm text-muted-foreground">No open tabs found in current window.</p>
+                  <p className="text-sm text-muted-foreground">{t("groupDialog_noOpenTabs")}</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pb-4">
@@ -149,7 +153,7 @@ export function GroupDialog({ open, onOpenChange, onSubmit }: GroupDialogProps) 
           <DialogFooter className="p-4 border-t bg-muted/50 shrink-0">
             <div className="flex items-center gap-3 w-full sm:justify-end">
               <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(false)}>
-                Cancel
+                {t("settings_cancel")}
               </Button>
               <Button
                 type="submit"
@@ -157,7 +161,7 @@ export function GroupDialog({ open, onOpenChange, onSubmit }: GroupDialogProps) 
                 disabled={selectedTabIds.size === 0}
                 className="shadow-sm shadow-primary/10 transition-all hover:-translate-y-px active:translate-y-0"
               >
-                Save Group
+                {t("tabsPanel_saveGroup")}
               </Button>
             </div>
           </DialogFooter>
