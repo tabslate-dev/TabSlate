@@ -85,9 +85,8 @@ export function TabsPanel() {
                 {isLoading
                   ? t("tabsPanel_loading")
                   : t("tabsPanel_tabsAndGroups", [
-                      openTabs.length.toString(),
-                      tabGroups.length.toString(),
-                      tabGroups.length !== 1 ? "s" : ""
+                      t(openTabs.length === 1 ? "trashContent_tabCount_one" : "trashContent_tabCount_other", [openTabs.length.toString()]),
+                      t(tabGroups.length === 1 ? "trashContent_groupCount_one" : "trashContent_groupCount_other", [tabGroups.length.toString()])
                     ])}
               </p>
             </div>
