@@ -132,7 +132,7 @@ TabSlate/
 │   ├── groups-store.ts     # 保存的标签组（含 dnd-kit 排序数据）
 │   ├── plan-store.ts       # 套餐配额状态；fetchPlan (GET /api/plan)，5 分钟 TTL；checkQuota(resource, localCount)/showQuotaAlert/incrementUsage/decrementUsage；持久化到 chrome.storage.local (key "tabslate-plan")
 │   ├── settings-store.ts   # 书签视图偏好（viewMode/sortBy）：本机 kv["bookmark-view-prefs"] + 经 /preferences 跨设备同步；本机显示偏好（display、collapsedCollectionIds、tabsRailOpen），不同步
-│   ├── i18n-store.ts       # 界面语言：language（auto / en / zh_CN）与热加载的语言包，persist 到页面 localStorage（key tabslate-i18n）；resolveAcceptLanguage()（HTTP Accept-Language）、resolveDisplayLocale()（界面里日期与时间的 locale，"en" 或 "zh-CN"，auto 时读 i18n_dateLocale 消息）
+│   ├── i18n-store.ts       # 界面语言：language（auto / en / zh_CN）与热加载的语言包，persist 到页面 localStorage（key tabslate-i18n）；resolveAcceptLanguage()（HTTP Accept-Language）、resolveDisplayLocale()（界面当前显示的文案的 locale，"en" 或 "zh-CN"，日期与时间的格式、按语言选的本地化页面都按它；auto 时读 i18n_dateLocale 消息）
 │   ├── content-summary-store.ts # 当前页面报给顶栏的筛选后书签数（仅内存）
 │   ├── action-notice-store.ts # 当前的浮动提示与它的撤销、计时（仅内存）
 │   ├── drag-feedback-store.ts # 拖拽中带着的书签、起拖的卡片、刚落下的书签（仅内存）

@@ -283,7 +283,7 @@ Dialog 中的简单表单可使用 React 19 的 `form action` 模式。**但对�
 
 `resolveAcceptLanguage(lang: SupportedLanguage): string`（`store/i18n-store.ts` 导出）：将 store 中的语言设置映射为 HTTP `Accept-Language` 值（`"zh_CN" → "zh-CN"`，`"en" → "en"`，`"auto" → navigator.language`）。auth-store 的 4 个 OTP 触发方法在请求前调用此函数。
 
-`resolveDisplayLocale(lang: SupportedLanguage): "en" | "zh-CN"`（同文件导出）：界面上显示的日期和时间必须用它取格式化语言，传入 `useTranslation()` 的 `language`，不要用 `resolveAcceptLanguage` 或 `navigator.language`——扩展只有 en 与 zh_CN 两套文案，浏览器是其他语言时界面是英文，日期也必须是英文。`"auto"` 时它读取 `i18n_dateLocale` 消息（每个 `messages.json` 里写自己语言的标签），不再自己匹配浏览器语言；`resolveAcceptLanguage` 只留给 HTTP `Accept-Language` 头。
+`resolveDisplayLocale(lang: SupportedLanguage): "en" | "zh-CN"`（同文件导出）：给出界面当前显示的文案的 locale。界面上显示的日期和时间必须用它取格式化语言，需要按语言选本地化页面时（如注册页的服务条款与隐私政策链接指向 `/zh/` 页面还是英文页面）也用它判断；传入 `useTranslation()` 的 `language`，不要用 `resolveAcceptLanguage` 或 `navigator.language`，也不要用设置值本身判断界面语言（`language === "zh_CN"`：设置为 `"auto"` 时它说不出显示的是哪套文案）——扩展只有 en 与 zh_CN 两套文案，浏览器是其他语言时界面是英文，日期和页面也必须是英文。`"auto"` 时它读取 `i18n_dateLocale` 消息（每个 `messages.json` 里写自己语言的标签，键名只是沿用最初的日期用途），不再自己匹配浏览器语言；`resolveAcceptLanguage` 只留给 HTTP `Accept-Language` 头。
 
 1. **基本用法**：
    在组件中导入 hook，使用 `t` 函数读取：

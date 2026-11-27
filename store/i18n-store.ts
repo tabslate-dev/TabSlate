@@ -19,11 +19,13 @@ export function resolveAcceptLanguage(lang: SupportedLanguage): string {
 }
 
 /**
- * The locale of the messages the UI is showing, for every date and time it formats for display. Unlike
- * `resolveAcceptLanguage`, which is for the HTTP header, "auto" is not `navigator.language`: the browser
- * may be in a language the extension has no messages in, and then the text is English. The browser has
- * already picked a message file, so ask it for that file's own locale tag instead of matching locales again.
- * Anything but a known tag (an empty answer, or the key itself) is English, the default locale.
+ * The locale of the messages the UI is showing. Use it for whatever has to match the language on screen
+ * besides the messages themselves: the format of every date and time shown, and which localized copy of a
+ * web page a link opens. Unlike `resolveAcceptLanguage`, which is for the HTTP header, "auto" is not
+ * `navigator.language`: the browser may be in a language the extension has no messages in, and then the text
+ * is English. The browser has already picked a message file, so ask it for that file's own locale tag instead
+ * of matching locales again. Anything but a known tag (an empty answer, or the key itself) is English, the
+ * default locale.
  */
 export function resolveDisplayLocale(lang: SupportedLanguage): "en" | "zh-CN" {
   if (lang === "zh_CN") {

@@ -2620,6 +2620,6 @@
   },
   "i18n_dateLocale": {
     "message": "zh-CN",
-    "description": "The locale tag of this file's language (Simplified Chinese). Used to format dates in the language the interface is shown in. Do not translate it: it must always name this file's language."
+    "description": "The locale tag of this file's language (Simplified Chinese). Used to format dates and to choose localized web pages, such as the terms and privacy policy, in the language the interface is shown in. Do not translate it: it must always name this file's language."
   }
 }

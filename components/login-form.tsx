@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useAuthStore } from "@/store/auth-store";
+import { resolveDisplayLocale } from "@/store/i18n-store";
 import { api, ApiError } from "@/lib/api";
 import { isSecureServerUrl } from "@/lib/server-url";
 import { requestAccountDataConsent } from "@/lib/browser/data-collection";
@@ -43,6 +44,9 @@ export function LoginForm({
   ...props
 }: LoginFormProps) {
   const { t, language } = useTranslation();
+  // The site keeps a Chinese copy of each legal page under /zh/. A link opens the copy in the language of the
+  // messages on screen, which with the setting on "auto" is the browser's pick, so the setting alone cannot say.
+  const legalPagePrefix = resolveDisplayLocale(language) === "zh-CN" ? "zh/" : "";
   const [mode, setMode] = React.useState<Mode>(initialMode);
   const [error, setError] = React.useState("");
   const [loading, setLoading] = React.useState(false);
@@ -499,7 +503,7 @@ export function LoginForm({
             <p className="text-xs text-center text-muted-foreground leading-relaxed px-2">
               {t("auth_registerTermsDesc1")}
               <a
-                href={`https://tabslate.com/${language === "zh_CN" ? "zh/" : ""}terms`}
+                href={`https://tabslate.com/${legalPagePrefix}terms`}
                 target="_blank"
                 rel="noreferrer"
                 className="underline underline-offset-4 hover:text-primary"
@@ -508,7 +512,7 @@ export function LoginForm({
               </a>
               {t("auth_registerTermsDesc2")}
               <a
-                href={`https://tabslate.com/${language === "zh_CN" ? "zh/" : ""}privacy-policy`}
+                href={`https://tabslate.com/${legalPagePrefix}privacy-policy`}
                 target="_blank"
                 rel="noreferrer"
                 className="underline underline-offset-4 hover:text-primary"
