@@ -279,7 +279,8 @@ export function recoverLegacyGuestWorkspaceOrphans(): Promise<
         if (deletionTimes.length === 0) {
           continue;
         }
-        const deletedAt = Math.min(...deletionTimes);
+        // Not Math.min(...deletionTimes): spreading every deletion time of a large workspace overflows the call stack.
+        const deletedAt = deletionTimes.reduce((earliest, time) => Math.min(earliest, time), Infinity);
         const groupIds = workspaceGroups.flatMap((group) => {
           const id = stringProperty(group, "id");
           return id ? [id] : [];

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { SAFE_PUSH_ARGUMENTS, watchPushAsync } from "./helpers/push-arguments";
 
 const syncPullCalls = [];
 const syncPushCalls = [];
@@ -726,6 +727,52 @@ describe("SyncEngine ordering", () => {
       "recovery-pruned",
     ]);
     engine.destroy();
+  });
+
+  test("merging a large capture never passes the whole payload to one push call", async () => {
+    // A million entities with distinct ids overflow the call stack too, but cost about 450 MB; the width of the push call is the cause.
+    const count = 5_000;
+    const references = [{ entityType: "bookmark", entityId: "bookmark-0" }];
+    const recoveryPayload = emptyPayload();
+    recoveryPayload.entities.bookmarks = Array.from({ length: count }, (_, index) => ({ id: `bookmark-${index}` }));
+    const deferredMerges = [];
+    let captureError;
+    const captureFinished = deferred();
+    const engine = new SyncEngine(
+      () => ({ baseUrl: "http://localhost:8080", accessToken: "token" }),
+      () => 0,
+      async (_response, _isCurrent, context) => {
+        try {
+          await context.captureDeferredEntities("workspace-captured", references);
+        } catch (error) {
+          captureError = error;
+        }
+        captureFinished.resolve();
+        return { errorMessage: null };
+      },
+      async () => null,
+      () => {},
+      async () => false,
+      orderingDependencies({
+        copyRecoveryEntities: async () => recoveryPayload,
+        mergeDeferredPayload: async (_workspaceId, payload) => {
+          deferredMerges.push(payload);
+        },
+        pruneRecoveryEntities: async () => {},
+      }),
+    );
+
+    const { widestPush } = await watchPushAsync(async () => {
+      engine.start();
+      await captureFinished.promise;
+    });
+    engine.destroy();
+
+    if (captureError) {
+      throw captureError;
+    }
+    expect(deferredMerges).toEqual([recoveryPayload]);
+    expect(widestPush).toBeLessThan(SAFE_PUSH_ARGUMENTS);
   });
 
   test("keeps newer same-ID queue and recovery updates after deferred capture persists", async () => {

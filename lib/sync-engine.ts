@@ -163,7 +163,11 @@ function mergeSyncPayloads(
     for (const entity of syncPayloadEntities(incoming, payloadKey)) {
       byId.set(entity.id, entity);
     }
-    syncPayloadEntities(merged, payloadKey).push(...byId.values());
+    const mergedEntities = syncPayloadEntities(merged, payloadKey);
+    // One at a time: spreading every entity into push() overflows the call stack on a large payload.
+    for (const entity of byId.values()) {
+      mergedEntities.push(entity);
+    }
   }
   return merged;
 }

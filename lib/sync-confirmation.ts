@@ -315,6 +315,20 @@ function wireEntityEqual(left: SyncEntity, right: SyncEntity): boolean {
   return canonical(left) === canonical(right);
 }
 
+/** Keeps every entity of an id: a deferred entity is dropped when any confirmed entity with its id equals it. */
+function groupEntitiesById(entities: readonly SyncEntity[]): Map<string, SyncEntity[]> {
+  const byId = new Map<string, SyncEntity[]>();
+  for (const entity of entities) {
+    const sameId = byId.get(entity.id);
+    if (sameId) {
+      sameId.push(entity);
+    } else {
+      byId.set(entity.id, [entity]);
+    }
+  }
+  return byId;
+}
+
 function removeConfirmedFromDeferred(
   deferred: DeferredRecord,
   confirmed: SyncPushPayload,
@@ -324,18 +338,28 @@ function removeConfirmedFromDeferred(
   const keys: Array<keyof SyncPushEntities> = [
     "workspaces", "collections", "bookmarks", "tags", "groups",
   ];
+  // Indexed by id once, so a deferred entity is only compared with the confirmed entities that share its id.
+  const confirmedById = {
+    workspaces: groupEntitiesById(confirmed.entities.workspaces),
+    collections: groupEntitiesById(confirmed.entities.collections),
+    bookmarks: groupEntitiesById(confirmed.entities.bookmarks),
+    tags: groupEntitiesById(confirmed.entities.tags),
+    groups: groupEntitiesById(confirmed.entities.groups),
+  };
   for (const [workspaceId, payload] of Object.entries(deferred.payloadsByWorkspaceId)) {
     if (removeWorkspaceIds.has(workspaceId)) {
       continue;
     }
     const next = emptyPayload();
     for (const key of keys) {
-      const confirmedEntities: readonly SyncEntity[] = confirmed.entities[key];
-      next.entities[key].push(...payload.entities[key].filter((entity) =>
-        !confirmedEntities.some((candidate) =>
-          candidate.id === entity.id && wireEntityEqual(candidate, entity),
-        ),
-      ));
+      const remaining = next.entities[key];
+      // One at a time: spreading what remains into push() overflows the call stack on a large deferred payload.
+      for (const entity of payload.entities[key]) {
+        const confirmedWithId = confirmedById[key].get(entity.id);
+        if (!confirmedWithId?.some((candidate) => wireEntityEqual(candidate, entity))) {
+          remaining.push(entity);
+        }
+      }
     }
     const count = keys.reduce((sum, key) => sum + next.entities[key].length, 0);
     if (count > 0) {

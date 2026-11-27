@@ -561,35 +561,37 @@ export function buildWorkspaceLifecycleAggregatePayload(
   const currentTags = tags.filter((tag) =>
     deferredTagIds.has(tag.id) || (tag.seq === 0 && referencedTagIds.has(tag.id)),
   );
+  // The payloads below start empty, so each array is assigned. Spreading a whole array into push() overflows
+  // the call stack on a large workspace.
   const activeWorkspacePayload = createEmptySyncPushPayload();
   if (workspace) {
     activeWorkspacePayload.entities.workspaces.push(toWorkspaceEntity(workspace));
   } else {
-    activeWorkspacePayload.entities.workspaces.push(...deferred.entities.workspaces.filter(
+    activeWorkspacePayload.entities.workspaces = deferred.entities.workspaces.filter(
       (entity) => entity.id === workspaceId,
     ).map((entity) => {
       const { lifecycle_action: _lifecycleAction, deleted_at: _deletedAt, ...active } = entity;
       return active;
-    }));
+    });
   }
   const collectionsAndGroupsPayload = createEmptySyncPushPayload();
-  collectionsAndGroupsPayload.entities.collections.push(...mergeEntityArrays(
+  collectionsAndGroupsPayload.entities.collections = mergeEntityArrays(
     deferred.entities.collections,
     currentCollections.map(toCollectionEntity),
-  ));
-  collectionsAndGroupsPayload.entities.groups.push(...mergeEntityArrays(
+  );
+  collectionsAndGroupsPayload.entities.groups = mergeEntityArrays(
     deferred.entities.groups,
     currentGroups.map((group) => toGroupEntity(group, groupTabs)),
-  ));
-  collectionsAndGroupsPayload.entities.tags.push(...mergeEntityArrays(
+  );
+  collectionsAndGroupsPayload.entities.tags = mergeEntityArrays(
     deferred.entities.tags,
     currentTags.map(toTagEntity),
-  ));
+  );
   const bookmarksPayload = createEmptySyncPushPayload();
-  bookmarksPayload.entities.bookmarks.push(...mergeEntityArrays(
+  bookmarksPayload.entities.bookmarks = mergeEntityArrays(
     deferred.entities.bookmarks,
     currentBookmarks,
-  ));
+  );
   return {
     references: deduplicateReferences([
       ...payloadReferences(deferred),

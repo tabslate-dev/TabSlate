@@ -1,6 +1,6 @@
 // @ts-expect-error Bun provides this test module at runtime.
 import { describe, expect, test } from "bun:test";
-import type { SyncEntity, SyncPushPayload } from "../lib/api";
+import type { SyncEntity, SyncPushPayload, SyncWorkspaceMutation } from "../lib/api";
 import { matchesPersistedSyncEntity } from "../lib/sync-confirmation";
 import type { Bookmark } from "../lib/types";
 import {
@@ -8,6 +8,7 @@ import {
   reconcileWorkspaceLifecycleIntents,
   workspaceHasPendingDeleteIntent,
 } from "../lib/workspace-lifecycle-coordinator";
+import { SAFE_PUSH_ARGUMENTS, watchPush } from "./helpers/push-arguments";
 
 function emptyPayload(): SyncPushPayload {
   return {
@@ -137,6 +138,52 @@ describe("Workspace lifecycle coordinator", () => {
       entityType: "tag",
       entityId: "tag-deferred-only",
     });
+  });
+
+  test("builds the aggregate of a large workspace without passing a whole array to one push call", () => {
+    // A million entities with distinct ids overflow the call stack too, but cost 0.8 to 1 GB; the width of the push call is the cause.
+    const count = 5_000;
+    const distinct = (prefix: string): SyncEntity[] =>
+      Array.from({ length: count }, (_, index) => ({ id: `${prefix}-${index}` }));
+    // The same root repeated: only the entries with the workspace's own id are kept.
+    const deletedRoot: SyncWorkspaceMutation = {
+      id: "workspace-large",
+      name: "Large",
+      lifecycle_action: "delete",
+      deleted_at: 5,
+    };
+    const deferredPayload: SyncPushPayload = {
+      entities: {
+        workspaces: Array.from({ length: count }, () => deletedRoot),
+        collections: distinct("collection"),
+        bookmarks: distinct("bookmark"),
+        tags: distinct("tag"),
+        groups: distinct("group"),
+      },
+    };
+
+    const { result: aggregate, widestPush } = watchPush(() =>
+      buildWorkspaceLifecycleAggregatePayload("workspace-large", {
+        workspace: undefined,
+        collections: [],
+        activeBookmarks: [],
+        archivedBookmarks: [],
+        trashedBookmarks: [],
+        tags: [],
+        groups: [],
+        groupTabs: [],
+        deferred: deferredPayload,
+      }),
+    );
+
+    expect(widestPush).toBeLessThan(SAFE_PUSH_ARGUMENTS);
+    expect(aggregate.activeWorkspacePayload.entities.workspaces).toEqual(
+      Array.from({ length: count }, () => ({ id: "workspace-large", name: "Large" })),
+    );
+    expect(aggregate.collectionsAndGroupsPayload.entities.collections).toEqual(deferredPayload.entities.collections);
+    expect(aggregate.collectionsAndGroupsPayload.entities.groups).toEqual(deferredPayload.entities.groups);
+    expect(aggregate.collectionsAndGroupsPayload.entities.tags).toEqual(deferredPayload.entities.tags);
+    expect(aggregate.bookmarksPayload.entities.bookmarks).toEqual(deferredPayload.entities.bookmarks);
   });
 
   test("a pending deleted Guest root is reserved for lifecycle reconciliation", () => {
