@@ -27,7 +27,7 @@ export function parseCollectionDropId(dropId: string) {
 
 const SAVED_GROUP_PREFIX = "saved-group-";
 
-/** Drop id for a saved group card (groups list, group detail). */
+/** Drop id of the saved group card on the group detail page (`/groups/:groupId`). */
 export function savedGroupDropId(groupId: string) {
   return `${SAVED_GROUP_PREFIX}${groupId}`;
 }
