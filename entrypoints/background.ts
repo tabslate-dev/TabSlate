@@ -89,7 +89,7 @@ export default defineBackground(() => {
     chrome.contextMenus.removeAll(() => {
       chrome.contextMenus.create({
         id: "save-to-tabslate",
-        title: "Save to TabSlate",
+        title: chrome.i18n.getMessage("contextMenu_saveToTabSlate"),
         contexts: ["page", "selection", "link"],
       });
     });
