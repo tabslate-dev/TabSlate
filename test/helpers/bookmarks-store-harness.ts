@@ -14,8 +14,14 @@ export interface BookmarksStoreHarness {
   usePlanStore: typeof import("@/store/plan-store").usePlanStore;
   /** Payloads handed to syncEngine.enqueue, oldest first. */
   enqueued: Array<Partial<SyncPushEntities>>;
-  /** The operations of each idbBulkWrite call, oldest first. */
+  /** The operations of each idbBulkWrite call, oldest first, including the calls that reject. */
   bulkWrites: BulkWriteOp[][];
+  /**
+   * Runs inside every idbBulkWrite call, after its operations are recorded and before the call settles.
+   * A test throws from it to make the write reject, or changes state in it while the write is in flight.
+   * reset() clears it.
+   */
+  onBulkWrite: ((ops: BulkWriteOp[]) => void | Promise<void>) | undefined;
   /** idbPut and idbDelete calls, oldest first. */
   writes: RecordedWrite[];
   /** What the fake IndexedDB returns from reads: store name, then key. */
@@ -51,6 +57,7 @@ export async function installBookmarksStoreHarness(replacer: ModuleReplacer): Pr
   const bulkWrites: BulkWriteOp[][] = [];
   const writes: RecordedWrite[] = [];
   const records = new Map<string, Map<string, object>>();
+  let onBulkWrite: BookmarksStoreHarness["onBulkWrite"];
   const storeRecords = (store: string): Map<string, object> => records.get(store) ?? new Map<string, object>();
 
   const realIdb = await importFresh<typeof import("@/lib/idb")>("lib/idb.ts");
@@ -69,6 +76,9 @@ export async function installBookmarksStoreHarness(replacer: ModuleReplacer): Pr
     },
     idbBulkWrite: async (ops: BulkWriteOp[]) => {
       bulkWrites.push(ops);
+      if (onBulkWrite) {
+        await onBulkWrite(ops);
+      }
     },
   });
   // The conflict registry starts reading IndexedDB when its module loads. A copy
@@ -107,11 +117,18 @@ export async function installBookmarksStoreHarness(replacer: ModuleReplacer): Pr
     bulkWrites,
     writes,
     records,
+    get onBulkWrite() {
+      return onBulkWrite;
+    },
+    set onBulkWrite(hook) {
+      onBulkWrite = hook;
+    },
     reset: () => {
       enqueued.length = 0;
       bulkWrites.length = 0;
       writes.length = 0;
       records.clear();
+      onBulkWrite = undefined;
       // A fresh fetch time keeps ensureFresh() from reaching for the network.
       usePlanStore.setState({ limits: null, usage: null, fetchedAt: Date.now() });
       useBookmarksStore.setState({

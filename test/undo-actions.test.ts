@@ -100,6 +100,29 @@ describe("undoArchive and undoTrash", () => {
     expect(await undo.undoTrash([{ id: "r", collectionId: "retired" }, { id: "u", collectionId: "" }])).toEqual({ undone: 2, skipped: 0 });
     expect([bookmark("r")?.collectionId, bookmark("u")?.collectionId]).toEqual(["reading", ""]);
   });
+
+  test("an archive undo whose IndexedDB write fails rejects, so the notice can report it, and brings nothing back", async () => {
+    seed([], { archived: [makeBookmark("a", { collectionId: "reading" })] });
+    // installAppModules fakes the write as a no-op. Fail it for this test only, with its own replacer so that
+    // restoring it puts back just this one module and leaves the app modules in place for the later tests.
+    const failingWrite = createModuleReplacer();
+    await failingWrite.replace("@/lib/idb", {
+      ...(await import("@/lib/idb")),
+      idbBulkWrite: async () => {
+        throw new Error("disk full");
+      },
+    });
+    try {
+      // ActionNotice shows actionNotice_undoFailed when the undo it is handed rejects.
+      await expect(undo.reportingUndo(translateKey, () => undo.undoArchive(["a"]))()).rejects.toThrow("disk full");
+    } finally {
+      failingWrite.restore();
+    }
+
+    const state = app.useBookmarksStore.getState();
+    expect([...state.bookmarks.keys()]).toEqual([]);
+    expect(state.archivedBookmarks.map((archived) => archived.id)).toEqual(["a"]);
+  });
 });
 
 describe("undoSaveTabs", () => {

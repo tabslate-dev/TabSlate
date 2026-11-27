@@ -342,9 +342,9 @@ interface BookmarksState {
   trashBookmark: (bookmarkId: string) => void;
   trashBookmarks: (ids: readonly string[]) => void;
   restoreFromTrash: (bookmarkId: string, collectionIdOverride?: string) => void;
-  /** Restores archived bookmarks in one batch; resolves to how many came back. */
+  /** Restores archived bookmarks in one batch; resolves to how many came back, or rejects, changing nothing, when the IndexedDB write fails. */
   restoreBookmarksFromArchive: (ids: readonly string[]) => Promise<number>;
-  /** Restores trashed bookmarks in one batch; resolves to how many came back. */
+  /** Restores trashed bookmarks in one batch; resolves to how many came back, or rejects, changing nothing, when the IndexedDB write fails. */
   restoreBookmarksFromTrash: (entries: readonly TrashRestoreEntry[]) => Promise<number>;
   permanentlyDelete: (bookmarkId: string) => void;
   permanentlyDeleteBatch: (bookmarkIds: string[]) => void;
@@ -1013,27 +1013,36 @@ export const useBookmarksStore = create<BookmarksState>()(
           .map((bookmark) => ({ ...bookmark, updatedAt: restoredAt }));
         if (restored.length === 0) { return 0; }
 
+        // The caller reports this restore as an undo, so the state changes only once IndexedDB has the records:
+        // when the write rejects, the rejection reaches the caller and nothing else has happened.
+        await idbBulkWrite(restored.flatMap((bookmark) => [
+          { type: "delete" as const, store: "archived-bookmarks" as const, key: bookmark.id },
+          { type: "put" as const, store: "bookmarks" as const, value: bookmark },
+        ]));
+
+        // The state may have changed while the write was in flight, so apply it to the current state.
+        const current = get();
+        const applied = restored.filter((bookmark) => !current.bookmarks.has(bookmark.id));
+        if (applied.length === 0) { return 0; }
+
+        // The write took every restored id out of the archive in IndexedDB, so each leaves a loaded array too, applied or not.
         const restoredIds = new Set(restored.map((bookmark) => bookmark.id));
-        const nextBookmarks = new Map(state.bookmarks);
-        const nextCounts = { ...state.countsByCollection };
-        for (const bookmark of restored) {
+        const nextBookmarks = new Map(current.bookmarks);
+        const nextCounts = { ...current.countsByCollection };
+        for (const bookmark of applied) {
           nextBookmarks.set(bookmark.id, bookmark);
           incrementCollectionCount(nextCounts, bookmark.collectionId);
         }
         set({
           bookmarks: nextBookmarks,
           countsByCollection: nextCounts,
-          archivedBookmarks: state._archivedLoaded
-            ? state.archivedBookmarks.filter((bookmark) => !restoredIds.has(bookmark.id))
-            : state.archivedBookmarks,
+          archivedBookmarks: current._archivedLoaded
+            ? current.archivedBookmarks.filter((bookmark) => !restoredIds.has(bookmark.id))
+            : current.archivedBookmarks,
         });
         assertCountsInvariant(get());
-        void idbBulkWrite(restored.flatMap((bookmark) => [
-          { type: "delete" as const, store: "archived-bookmarks" as const, key: bookmark.id },
-          { type: "put" as const, store: "bookmarks" as const, value: bookmark },
-        ]));
-        syncEngine?.enqueue({ bookmarks: restored.map((bookmark) => toServerBookmark(bookmark)) });
-        return restored.length;
+        syncEngine?.enqueue({ bookmarks: applied.map((bookmark) => toServerBookmark(bookmark)) });
+        return applied.length;
       },
 
       restoreBookmarksFromTrash: async (entries) => {
@@ -1061,28 +1070,37 @@ export const useBookmarksStore = create<BookmarksState>()(
           }));
         if (restored.length === 0) { return 0; }
 
+        // The caller reports this restore as an undo, so the state changes only once IndexedDB has the records:
+        // when the write rejects, the rejection reaches the caller and nothing else has happened.
+        await idbBulkWrite(restored.flatMap((bookmark) => [
+          { type: "delete" as const, store: "trashed-bookmarks" as const, key: bookmark.id },
+          { type: "put" as const, store: "bookmarks" as const, value: bookmark },
+        ]));
+
+        // The state may have changed while the write was in flight, so apply it to the current state.
+        const current = get();
+        const applied = restored.filter((bookmark) => !current.bookmarks.has(bookmark.id));
+        if (applied.length === 0) { return 0; }
+
+        // The write took every restored id out of the trash in IndexedDB, so each leaves a loaded array too, applied or not.
         const restoredIds = new Set(restored.map((bookmark) => bookmark.id));
-        const nextBookmarks = new Map(state.bookmarks);
-        const nextCounts = { ...state.countsByCollection };
-        for (const bookmark of restored) {
+        const nextBookmarks = new Map(current.bookmarks);
+        const nextCounts = { ...current.countsByCollection };
+        for (const bookmark of applied) {
           nextBookmarks.set(bookmark.id, bookmark);
           incrementCollectionCount(nextCounts, bookmark.collectionId);
         }
         set({
           bookmarks: nextBookmarks,
           countsByCollection: nextCounts,
-          trashedBookmarks: state._trashedLoaded
-            ? state.trashedBookmarks.filter((bookmark) => !restoredIds.has(bookmark.id))
-            : state.trashedBookmarks,
+          trashedBookmarks: current._trashedLoaded
+            ? current.trashedBookmarks.filter((bookmark) => !restoredIds.has(bookmark.id))
+            : current.trashedBookmarks,
         });
         assertCountsInvariant(get());
-        void idbBulkWrite(restored.flatMap((bookmark) => [
-          { type: "delete" as const, store: "trashed-bookmarks" as const, key: bookmark.id },
-          { type: "put" as const, store: "bookmarks" as const, value: bookmark },
-        ]));
-        syncEngine?.enqueue({ bookmarks: restored.map((bookmark) => toServerBookmark(bookmark)) });
-        usePlanStore.getState().restoreUsageFromTrash("bookmark", restored.length);
-        return restored.length;
+        syncEngine?.enqueue({ bookmarks: applied.map((bookmark) => toServerBookmark(bookmark)) });
+        usePlanStore.getState().restoreUsageFromTrash("bookmark", applied.length);
+        return applied.length;
       },
 
       permanentlyDelete: (bookmarkId) => {
