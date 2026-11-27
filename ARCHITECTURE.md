@@ -83,7 +83,7 @@ TabSlate/
 │       │   ├── draggable-tab.tsx
 │       │   ├── save-collection-dialog.tsx
 │       │   └── join-group-dialog.tsx
-│       ├── groups-panel/       # /tabs 路由右侧：保存的标签组
+│       ├── groups-panel/       # 未挂载（没有路由渲染它，代码保留）：保存的标签组
 │       │   ├── index.tsx       # GroupsPanel（主组件，独立 DnD context）
 │       │   ├── droppable-group-card.tsx
 │       │   ├── draggable-tab-row.tsx
@@ -342,19 +342,14 @@ chrome.storage.local 不再用于跨页面数据同步。各进程通过 `chrome
 
 ## DnD（拖拽）系统
 
-项目存在两套独立的拖拽系统：
+整个 newtab 只有一个 DnD context：
 
-### 1. TabsDndProvider（主 DnD context）
+### TabsDndProvider
 - 范围：整个 newtab 应用（`tabs-dnd-provider.tsx`）
 - 拖动来源：书签库与收藏页的书签卡片（选中时带上整个选择）、右栏的标签页、`/tabs` 页的标签页与标签页分组
 - 拖放目标（`lib/drop-ids.ts`）：内容区的书架（`content-collection-{id}#…`）、侧栏收藏集行（`sidebar-collection-{id}`）、侧栏收藏/归档/回收站（`sidebar-nav-favorites|archive|trash`）、侧栏标签页组区域（`sidebar-groups`）、`/tabs` 的浏览器分组（`group-drop-{id}`）、已保存的标签页组（`saved-group-{id}`）
 - 规则：`decideDrop`（`lib/drop-policy.ts`）决定每种组合能否放下、标签和动作；`executeDrop`（`lib/drop-execution.ts`）执行并给出提示、撤销与落点
 - 技术：dnd-kit `DndContext`；`DashboardMouseSensor`（移动 5px）与 `DashboardTouchSensor`（按住 250ms）；`pointerCollision`；`DragOverlay` 显示 `DragPreview`
-
-### 2. GroupsPanel 内部 DnD
-- 范围：仅 `GroupsPanel` 组件内部
-- 用途：从左侧 open tabs 列表拖 tab → 到右侧 saved groups
-- 技术：独立的 dnd-kit `DndContext`（不与外层 context 共享）
 
 ## Chrome 扩展事件流
 
@@ -374,9 +369,8 @@ background.ts
 App.tsx（监听）               TabsRail（独立本地 state）
   └── useTabsStore.loadTabs()    └── refresh()（监听自己的 onMessage）
         │
-  ┌─────┴──────┐
-  ▼             ▼
-TabsPanel   GroupsPanel
+        ▼
+    TabsPanel
 （useTabsStore 订阅者，自动更新）
 ```
 
