@@ -2,6 +2,7 @@ import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/hooks/use-translation";
 
 const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
@@ -33,6 +34,21 @@ interface DialogContentProps
   showCloseButton?: boolean;
 }
 
+/**
+ * The close button of DialogContent. It is a component of its own so that the translation hook runs only where the
+ * button is rendered, and DialogContent stays a plain function of its props: test/auth-dialog-overlay.test.tsx
+ * calls it directly, outside React, where a hook throws.
+ */
+function DialogCloseButton() {
+  const { t } = useTranslation();
+  return (
+    <DialogPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
+      <X className="size-4" />
+      <span className="sr-only">{t("dialog_close")}</span>
+    </DialogPrimitive.Close>
+  );
+}
+
 function DialogContent({
   className,
   children,
@@ -55,12 +71,7 @@ function DialogContent({
         {...props}
       >
         {children}
-        {showCloseButton && (
-          <DialogPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
-            <X className="size-4" />
-            <span className="sr-only">Close</span>
-          </DialogPrimitive.Close>
-        )}
+        {showCloseButton && <DialogCloseButton />}
       </DialogPrimitive.Content>
     </DialogPortal>
   );

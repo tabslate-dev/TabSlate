@@ -2675,6 +2675,45 @@
   "groupCardBase_dragToSave": {
     "message": "Drag to save as group"
   },
+  "tabRow_ungroupTab": {
+    "message": "Ungroup tab"
+  },
+  "tabRow_joinGroup": {
+    "message": "Join group"
+  },
+  "tabRow_closeTab": {
+    "message": "Close tab"
+  },
+  "colorPicker_grey": {
+    "message": "Grey"
+  },
+  "colorPicker_blue": {
+    "message": "Blue"
+  },
+  "colorPicker_red": {
+    "message": "Red"
+  },
+  "colorPicker_yellow": {
+    "message": "Yellow"
+  },
+  "colorPicker_green": {
+    "message": "Green"
+  },
+  "colorPicker_pink": {
+    "message": "Pink"
+  },
+  "colorPicker_purple": {
+    "message": "Purple"
+  },
+  "colorPicker_cyan": {
+    "message": "Cyan"
+  },
+  "colorPicker_orange": {
+    "message": "Orange"
+  },
+  "dialog_close": {
+    "message": "Close"
+  },
   "i18n_dateLocale": {
     "message": "en",
     "description": "The locale tag of this file's language (English). Used to format dates and to choose localized web pages, such as the terms and privacy policy, in the language the interface is shown in. Do not translate it: it must always name this file's language."

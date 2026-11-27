@@ -2675,6 +2675,45 @@
   "groupCardBase_dragToSave": {
     "message": "拖拽以保存为分组"
   },
+  "tabRow_ungroupTab": {
+    "message": "取消分组"
+  },
+  "tabRow_joinGroup": {
+    "message": "加入分组"
+  },
+  "tabRow_closeTab": {
+    "message": "关闭标签页"
+  },
+  "colorPicker_grey": {
+    "message": "灰色"
+  },
+  "colorPicker_blue": {
+    "message": "蓝色"
+  },
+  "colorPicker_red": {
+    "message": "红色"
+  },
+  "colorPicker_yellow": {
+    "message": "黄色"
+  },
+  "colorPicker_green": {
+    "message": "绿色"
+  },
+  "colorPicker_pink": {
+    "message": "粉色"
+  },
+  "colorPicker_purple": {
+    "message": "紫色"
+  },
+  "colorPicker_cyan": {
+    "message": "青色"
+  },
+  "colorPicker_orange": {
+    "message": "橙色"
+  },
+  "dialog_close": {
+    "message": "关闭"
+  },
   "i18n_dateLocale": {
     "message": "zh-CN",
     "description": "The locale tag of this file's language (Simplified Chinese). Used to format dates and to choose localized web pages, such as the terms and privacy policy, in the language the interface is shown in. Do not translate it: it must always name this file's language."

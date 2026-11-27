@@ -141,7 +141,7 @@ export const TabRow = React.memo(function TabRow({
           variant="ghost"
           size="icon-xs"
           onClick={(e) => { e.stopPropagation(); onUngroup?.(); }}
-          title="Ungroup tab"
+          title={t("tabRow_ungroupTab")}
           className="size-6 text-destructive hover:bg-destructive/10"
         >
           <BrushCleaning className="size-3" />
@@ -151,7 +151,7 @@ export const TabRow = React.memo(function TabRow({
           variant="ghost"
           size="icon-xs"
           onClick={(e) => { e.stopPropagation(); onJoinGroup?.(); }}
-          title="Join group"
+          title={t("tabRow_joinGroup")}
           className="size-6 text-muted-foreground hover:text-primary"
         >
           <FolderPlus className="size-3" />
@@ -163,7 +163,7 @@ export const TabRow = React.memo(function TabRow({
             variant="ghost"
             size="icon-xs"
             onClick={(e) => e.stopPropagation()}
-            title={saved ? "Saved!" : "Save to collection"}
+            title={saved ? t("groupsPanel_saved") : t("groupsPanel_saveToCollection")}
             className={cn("size-6 text-muted-foreground", saved && "text-green-600 hover:text-green-600")}
           >
             {saved ? <Check className="size-3" /> : <BookmarkPlus className="size-3" />}
@@ -178,7 +178,7 @@ export const TabRow = React.memo(function TabRow({
           {activeCollections.length > 0 && <DropdownMenuSeparator />}
           <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setSaveMenuOpen(false); setCollectionDialogOpen(true); }}>
             <FolderPlus className="size-3.5 mr-2" />
-            New Collection...
+            {t("groupsPanel_newCollection")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -186,7 +186,7 @@ export const TabRow = React.memo(function TabRow({
         variant="ghost"
         size="icon-xs"
         onClick={handleOpen}
-        title="Open in new tab"
+        title={t("bookmarkCard_openNewTab")}
         className="size-6 text-muted-foreground hover:text-foreground"
       >
         <ExternalLink className="size-3" />
@@ -195,7 +195,7 @@ export const TabRow = React.memo(function TabRow({
         variant="ghost"
         size="icon-xs"
         onClick={handleClose}
-        title="Close tab"
+        title={t("tabRow_closeTab")}
         className="size-6 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
       >
         <X className="size-3" />
@@ -265,7 +265,7 @@ export const TabRow = React.memo(function TabRow({
                 variant="ghost"
                 size="icon-xs"
                 onClick={(e) => { e.stopPropagation(); onUngroup?.(); }}
-                title="Ungroup tab"
+                title={t("tabRow_ungroupTab")}
                 className="size-6 rounded-md text-destructive hover:bg-destructive/10"
               >
                 <Ungroup className="size-3 text-destructive" />
@@ -275,7 +275,7 @@ export const TabRow = React.memo(function TabRow({
                 variant="ghost"
                 size="icon-xs"
                 onClick={(e) => { e.stopPropagation(); onJoinGroup?.(); }}
-                title="Join group"
+                title={t("tabRow_joinGroup")}
                 className="size-6 rounded-md"
               >
                 <FolderPlus className="size-3" />
@@ -287,7 +287,7 @@ export const TabRow = React.memo(function TabRow({
                   variant="ghost"
                   size="icon-xs"
                   onClick={(e) => e.stopPropagation()}
-                  title={saved ? "Saved!" : "Save to collection"}
+                  title={saved ? t("groupsPanel_saved") : t("groupsPanel_saveToCollection")}
                   className={cn("size-6 rounded-md", saved && "text-green-600")}
                 >
                   {saved ? <Check className="size-3" /> : <BookmarkPlus className="size-3" />}
@@ -302,7 +302,7 @@ export const TabRow = React.memo(function TabRow({
                 {activeCollections.length > 0 && <DropdownMenuSeparator />}
                 <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setSaveMenuOpen(false); setCollectionDialogOpen(true); }}>
                   <FolderPlus className="size-3.5 mr-2" />
-                  New Collection...
+                  {t("groupsPanel_newCollection")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -310,7 +310,7 @@ export const TabRow = React.memo(function TabRow({
               variant="ghost"
               size="icon-xs"
               onClick={handleOpen}
-              title="Open"
+              title={t("bookmarkCard_openNewTab")}
               className="size-6 rounded-md"
             >
               <ExternalLink className="size-3" />
@@ -319,7 +319,7 @@ export const TabRow = React.memo(function TabRow({
               variant="ghost"
               size="icon-xs"
               onClick={handleClose}
-              title="Close tab"
+              title={t("tabRow_closeTab")}
               className="size-6 rounded-md hover:text-destructive"
             >
               <X className="size-3 text-destructive" />
