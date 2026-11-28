@@ -143,6 +143,7 @@ function TrashedCollectionCard({
   selectedBmIds,
   onToggleBm,
   onPermanentlyDelete,
+  onPermanentlyDeleteBookmark,
 }: {
   collection: Collection;
   bookmarks: BookmarkType[];
@@ -151,6 +152,7 @@ function TrashedCollectionCard({
   selectedBmIds?: Set<string>;
   onToggleBm?: (id: string) => void;
   onPermanentlyDelete: () => void;
+  onPermanentlyDeleteBookmark: (bookmark: BookmarkType) => void;
 }) {
   const { t } = useTranslation();
   const restoreCollection = useWorkspaceStore(s => s.restoreCollection);
@@ -248,6 +250,7 @@ function TrashedCollectionCard({
               isNested
               selected={selectedBmIds?.has(b.id)}
               onSelect={onToggleBm ? () => onToggleBm(b.id) : undefined}
+              onPermanentlyDelete={() => onPermanentlyDeleteBookmark(b)}
             />
           ))}
         </div>
@@ -267,11 +270,10 @@ function TrashedBookmarkCard({
   isNested?: boolean;
   selected?: boolean;
   onSelect?: (checked: boolean) => void;
-  onPermanentlyDelete?: () => void;
+  onPermanentlyDelete: () => void;
 }) {
   const { t } = useTranslation();
   const restoreFromTrash = useBookmarksStore(s => s.restoreFromTrash);
-  const permanentlyDelete = useBookmarksStore(s => s.permanentlyDelete);
   const [targetUnavailable, setTargetUnavailable] = React.useState(false);
   const tree = useTagTree();
   const bookmarkTags = React.useMemo(
@@ -380,7 +382,7 @@ function TrashedBookmarkCard({
             <DropdownMenuSeparator />
             <DropdownMenuItem
               className="text-destructive"
-              onClick={() => onPermanentlyDelete ? onPermanentlyDelete() : permanentlyDelete(bookmark.id)}
+              onClick={onPermanentlyDelete}
             >
               <XCircle className="size-4 mr-2" />
               {t("trashContent_deletePermanently")}
@@ -877,6 +879,19 @@ export function TrashContent() {
     return { shouldClose: true, messageKey: null };
   };
 
+  // Shared by the bookmarks listed on their own and the ones inside a trashed collection.
+  const requestBookmarkPurge = (bookmark: BookmarkType) => requestConfirm(
+    t("trashContent_bookmarkDeleteConfirmTitle"),
+    t("trashContent_bookmarkDeleteConfirmDesc", [bookmark.title]),
+    () => {
+      if (!purgeTargetsStillVisible({ bookmarkIds: [bookmark.id] })) {
+        rejectStalePurge();
+        return;
+      }
+      permanentlyDeleteBookmark(bookmark.id);
+    }
+  );
+
   const handleBatchRestore = () => {
     if (groupPurgePending) { return; }
     const workspaceState = useWorkspaceStore.getState();
@@ -1101,6 +1116,7 @@ export function TrashContent() {
                   t("trashContent_collectionDeleteConfirmDesc", [col.name]),
                   () => permanentlyDeleteCollection(col.id)
                 )}
+                onPermanentlyDeleteBookmark={requestBookmarkPurge}
               />
             ))}
           </div>
@@ -1165,17 +1181,7 @@ export function TrashContent() {
               bookmark={bookmark}
               selected={selectedBmIds.has(bookmark.id)}
               onSelect={() => toggleBm(bookmark.id)}
-              onPermanentlyDelete={() => requestConfirm(
-                t("trashContent_bookmarkDeleteConfirmTitle"),
-                t("trashContent_bookmarkDeleteConfirmDesc", [bookmark.title]),
-                () => {
-                  if (!purgeTargetsStillVisible({ bookmarkIds: [bookmark.id] })) {
-                    rejectStalePurge();
-                    return;
-                  }
-                  permanentlyDeleteBookmark(bookmark.id);
-                }
-              )}
+              onPermanentlyDelete={() => requestBookmarkPurge(bookmark)}
             />
           ))}
         </div>
