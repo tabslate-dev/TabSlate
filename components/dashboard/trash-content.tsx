@@ -1114,7 +1114,13 @@ export function TrashContent() {
                 onPermanentlyDelete={() => requestConfirm(
                   t("trashContent_collectionDeleteConfirmTitle"),
                   t("trashContent_collectionDeleteConfirmDesc", [col.name]),
-                  () => permanentlyDeleteCollection(col.id)
+                  () => {
+                    if (!purgeTargetsStillVisible({ collectionIds: [col.id] })) {
+                      rejectStalePurge();
+                      return;
+                    }
+                    permanentlyDeleteCollection(col.id);
+                  }
                 )}
                 onPermanentlyDeleteBookmark={requestBookmarkPurge}
               />

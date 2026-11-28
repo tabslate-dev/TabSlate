@@ -1,6 +1,7 @@
 // @ts-expect-error Bun provides this test module at runtime.
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { act, createElement } from "react";
+import type { Collection } from "@/lib/types";
 import en from "../public/_locales/en/messages.json";
 import zhCN from "../public/_locales/zh_CN/messages.json";
 import { createModuleReplacer, importFresh } from "./helpers/module-replacer";
@@ -19,16 +20,24 @@ interface RecordedWrite {
   value: object;
 }
 
+interface RecordedDelete {
+  store: string;
+  key: IDBValidKey;
+}
+
 /**
  * "Delete permanently" on a bookmark inside an expanded trashed collection deleted it at once: the collection card
  * gave its nested cards no confirmation, so they fell back to the store's permanentlyDelete. A bookmark listed on
- * its own asks first, and on confirm checks that it is still in the active workspace. These tests choose the item on
- * a nested card, through the real translation hook and the real message files, and read the dialog, the store and
- * the IndexedDB writes. Assertions are on strings and plain values, because Bun takes minutes to print a DOM element
- * when an assertion on one fails.
+ * its own asks first, and on confirm checks that it is still in the active workspace. The trashed collection's own
+ * "Delete permanently" asked, but did not check on confirm: after the active workspace was retired, or the collection
+ * moved to another workspace, it still deleted the collection for good. These tests choose the item on a nested card
+ * or on the collection's own card, through the real translation hook and the real message files, and read the dialog,
+ * the store and the IndexedDB writes and deletes. Assertions are on strings and plain values, because Bun takes
+ * minutes to print a DOM element when an assertion on one fails.
  */
 const replacer = createModuleReplacer();
 const writes: RecordedWrite[] = [];
+const deletes: RecordedDelete[] = [];
 let app: AppModules;
 let useI18nStore: typeof import("@/store/i18n-store").useI18nStore;
 let useGroupsStore: typeof import("@/store/groups-store").useGroupsStore;
@@ -52,6 +61,9 @@ beforeAll(async () => {
     ...realIdb,
     idbPut: async (store: string, value: object) => {
       writes.push({ store, value });
+    },
+    idbDelete: async (store: string, key: IDBValidKey) => {
+      deletes.push({ store, key });
     },
   });
   syncModule = await import("@/lib/sync-engine");
@@ -81,6 +93,7 @@ beforeEach(() => {
   view?.unmount();
   view = null;
   writes.length = 0;
+  deletes.length = 0;
   // One trashed collection that holds two trashed bookmarks.
   app.useWorkspaceStore.setState({
     activeWorkspaceId: HOME,
@@ -157,6 +170,11 @@ function trashedIds(): string[] {
   return app.useBookmarksStore.getState().trashedBookmarks.map((bookmark) => bookmark.id);
 }
 
+/** The collections the store holds, as plain values: which are left, and whether each is still in the trash. */
+function storedCollections(): Pick<Collection, "id" | "deletedAt">[] {
+  return app.useWorkspaceStore.getState().collections.map(({ id, deletedAt }) => ({ id, deletedAt }));
+}
+
 function alertTexts(): string[] {
   return Array.from(document.body.querySelectorAll('[role="alert"]')).map((alert) => alert.textContent ?? "");
 }
@@ -172,9 +190,44 @@ const CONFIRMATION: Record<Locale, Copy> = {
   },
 };
 
+const COLLECTION_CONFIRMATION: Record<Locale, Copy> = {
+  en: {
+    title: "Delete collection permanently?",
+    description: `“${COLLECTION_NAME}” and all its bookmarks will be permanently deleted.`,
+  },
+  zh_CN: {
+    title: "确定永久删除收藏集？",
+    description: `“${COLLECTION_NAME}”及其中的所有书签都将被永久删除。`,
+  },
+};
+
 const UNAVAILABLE = "That destination is no longer available. Your selection has been refreshed.";
 
 const LOCALES: readonly Locale[] = ["zh_CN", "en"];
+
+interface StaleCase {
+  /** What happened to the trashed collection, and so to what is in it, while the confirmation was open. */
+  happened: string;
+  stage: () => void;
+}
+
+const STALE_CASES: readonly StaleCase[] = [
+  {
+    happened: "the workspace is retired",
+    stage: () => {
+      app.useWorkspaceStore.setState({ workspaces: [makeWorkspace(HOME, { deletedAt: 1 })] });
+    },
+  },
+  {
+    happened: "the collection moves to another workspace",
+    stage: () => {
+      app.useWorkspaceStore.setState({
+        workspaces: [makeWorkspace(HOME), makeWorkspace("other")],
+        collections: [makeCollection(COLLECTION_ID, "other", { name: COLLECTION_NAME, deletedAt: 100 })],
+      });
+    },
+  },
+];
 
 describe("TrashContent: Delete Permanently on a bookmark inside a trashed collection", () => {
   for (const locale of LOCALES) {
@@ -199,30 +252,6 @@ describe("TrashContent: Delete Permanently on a bookmark inside a trashed collec
     expect(trashedIds()).toEqual([NEIGHBOUR.id]);
   });
 
-  interface StaleCase {
-    /** What happened to the bookmark's place in the trash while the confirmation was open. */
-    happened: string;
-    stage: () => void;
-  }
-
-  const STALE_CASES: readonly StaleCase[] = [
-    {
-      happened: "the workspace is retired",
-      stage: () => {
-        app.useWorkspaceStore.setState({ workspaces: [makeWorkspace(HOME, { deletedAt: 1 })] });
-      },
-    },
-    {
-      happened: "the collection moves to another workspace",
-      stage: () => {
-        app.useWorkspaceStore.setState({
-          workspaces: [makeWorkspace(HOME), makeWorkspace("other")],
-          collections: [makeCollection(COLLECTION_ID, "other", { name: COLLECTION_NAME, deletedAt: 100 })],
-        });
-      },
-    },
-  ];
-
   for (const staleCase of STALE_CASES) {
     test(`when ${staleCase.happened} before the confirmation, deletes nothing and says the target is gone`, async () => {
       await chooseDeletePermanently("en", TARGET.title);
@@ -232,6 +261,37 @@ describe("TrashContent: Delete Permanently on a bookmark inside a trashed collec
       await confirm();
       expect(trashedIds()).toEqual([NEIGHBOUR.id, TARGET.id]);
       expect(writes).toEqual([]);
+      expect(alertTexts()).toContain(UNAVAILABLE);
+    });
+  }
+});
+
+describe("TrashContent: Delete Permanently on a trashed collection", () => {
+  for (const locale of LOCALES) {
+    test(`${locale}: asks first, and names the collection`, async () => {
+      await chooseDeletePermanently(locale, COLLECTION_NAME);
+      expect(dialogCopy()).toEqual(COLLECTION_CONFIRMATION[locale]);
+    });
+  }
+
+  test("confirming takes the collection out of the trash and deletes it from IndexedDB", async () => {
+    // Without a sync engine the store deletes the collection itself. With one it would push first.
+    expect(syncModule.syncEngine).toBeNull();
+    await chooseDeletePermanently("en", COLLECTION_NAME);
+    await confirm();
+    expect(storedCollections()).toEqual([]);
+    expect(deletes).toEqual([{ store: "collections", key: COLLECTION_ID }]);
+  });
+
+  for (const staleCase of STALE_CASES) {
+    test(`when ${staleCase.happened} before the confirmation, deletes nothing and says the target is gone`, async () => {
+      await chooseDeletePermanently("en", COLLECTION_NAME);
+      act(() => {
+        staleCase.stage();
+      });
+      await confirm();
+      expect(storedCollections()).toEqual([{ id: COLLECTION_ID, deletedAt: 100 }]);
+      expect(deletes).toEqual([]);
       expect(alertTexts()).toContain(UNAVAILABLE);
     });
   }
