@@ -214,7 +214,7 @@ TabSlate/
 │   ├── bookmark-clipboard.ts     # 复制链接的文本：formatLinkList()（每行一个网址）、formatMarkdownLinkList()（`- [标题](网址)`，已转义，可直接粘进 Markdown）
 │   ├── bulk-tags.ts        # 批量 Tags 菜单的三态：tagCheckStates()（全部有 / 部分有 / 都没有）、nextTagCheckState()、bulkTagPatches()（把改过的行转成每个书签的 tags 补丁，没变化的书签不产生补丁）
 │   ├── linkify.ts          # linkifySegments()：把备注文本切成文字与 http(s) 链接段（保留成对括号，排除句末标点与中日韩标点）；调用方渲染为 React 元素，不用 HTML
-│   ├── import-types.ts     # 导入共用类型：ValidationResult、ImportTagOptions、ImportPlan、ImportCommitResult
+│   ├── import-types.ts     # 导入共用类型：ValidationResult、ImportValidationErrorCode（文件校验失败的错误码，导入对话框把它映射为文案）、ImportTagOptions、ImportPlan、ImportCommitResult
 │   ├── import-chrome.ts    # Chrome 书签导出（Netscape HTML）：validateChromeFile()、parseChromeHTML()（根文件夹下的零散书签与每个一级子文件夹各成一个集合，更深层级记入 folderPath）、buildChromeImportPlan()（只收 http / https / ftp / ftps，可跳过重复）
 │   ├── import-toby.ts      # Toby 导出（JSON v3）：validateTobyFile()、parseTobyJSON()、buildTobyImportPlan()（每个列表一个集合，列表标签复用或新建为顶层标签，自定义标题与描述优先，可跳过重复）
 │   ├── import-tags.ts      # addImportTags()：为 ImportPlan 加来源标签树（根标签名由调用方给出，顶层重名加 (2) 后缀；Chrome 另按集合名与至多 3 层文件夹建子标签），标签配额不足时降为只建根标签或不建（provenance.mode）；normalizeImportSegment()（标签名里的 / 换成全角 ／）

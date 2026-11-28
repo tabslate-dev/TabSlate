@@ -301,7 +301,7 @@ Dialog 中的简单表单可使用 React 19 的 `form action` 模式。**但对�
    {t(count === 1 ? "key_one" : "key_other", [count.toString()])}
    ```
 3. **语言切换与持久化**：
-   用户选择的语言保存在 Zustand `persist` 的默认存储（页面的 `localStorage`，key 为 `tabslate-i18n`）中，不是 `chrome.storage`。由于 `chrome.i18n.getMessage` 只在扩展启动时根据浏览器语言静态求值，所以用户主动切换语言时，我们通过 `i18nStore` 中缓存的热重载语言包来覆盖原生 API。开发者**必须**使用 `useTranslation` 的 `t` 方法，不要直接调用 `chrome.i18n.getMessage`。
+   用户选择的语言保存在 Zustand `persist` 的默认存储（页面的 `localStorage`，key 为 `tabslate-i18n`）中，不是 `chrome.storage`。由于 `chrome.i18n.getMessage` 只在扩展启动时根据浏览器语言静态求值，所以用户主动切换语言时，我们通过 `i18nStore` 中缓存的热重载语言包来覆盖原生 API。开发者**必须**使用 `useTranslation` 的 `t` 方法，不要直接调用 `chrome.i18n.getMessage`。例外是不加载 store 的代码：background、content script 与工具栏角标（`lib/browser/action-badge.ts`）不能用 `useTranslation`，改用 `chrome.i18n.getMessage` 读取文案；它跟随浏览器的界面语言，而不是扩展内的语言设置（右键菜单标题只在 `onInstalled` 时创建，改浏览器语言后不会立即更新）。
 4. **命名规范**：
    在 `messages.json` 中的 key 应保持 `[组件名或模块名]_[描述]` 的驼峰格式，如 `sidebar_allBookmarks`、`trashContent_emptyTrash`。
 
