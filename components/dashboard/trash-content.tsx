@@ -591,6 +591,18 @@ export function TrashedGroupCard({
   );
 }
 
+/**
+ * The selection without the ids that are no longer visible. When none dropped out it is the selection itself,
+ * so a state setter given it skips the update.
+ */
+function retainVisible(selected: Set<string>, visible: ReadonlySet<string>): Set<string> {
+  const kept = [...selected].filter(id => visible.has(id));
+  if (kept.length === selected.size) {
+    return selected;
+  }
+  return new Set(kept);
+}
+
 export function TrashContent() {
   const { t } = useTranslation();
   React.useEffect(() => {
@@ -700,6 +712,29 @@ export function TrashContent() {
     setSelectedTabIds(new Set());
     setSelectedBmIds(new Set());
   }, [activeWorkspaceId]);
+
+  // The ids the page shows. The selection keeps only these, as useSelectionScope does in the main views: an item
+  // restored or deleted on its own card, or removed by a pull, drops out of it.
+  const shownColIds = React.useMemo(() => new Set(trashedCollections.map(c => c.id)), [trashedCollections]);
+  const shownGroupIds = React.useMemo(() => new Set(trashedGroups.map(g => g.id)), [trashedGroups]);
+  const shownTabIds = React.useMemo(
+    () => new Set(trashedGroups.flatMap(g => (groupTabsMap[g.id] ?? []).map(tab => tab.id))),
+    [trashedGroups, groupTabsMap]
+  );
+  const shownBmIds = React.useMemo(
+    () => new Set([
+      ...individualTrashedBookmarks.map(b => b.id),
+      ...Object.values(collectionBookmarks).flat().map(b => b.id),
+    ]),
+    [individualTrashedBookmarks, collectionBookmarks]
+  );
+
+  React.useEffect(() => {
+    setSelectedColIds(selected => retainVisible(selected, shownColIds));
+    setSelectedGroupIds(selected => retainVisible(selected, shownGroupIds));
+    setSelectedTabIds(selected => retainVisible(selected, shownTabIds));
+    setSelectedBmIds(selected => retainVisible(selected, shownBmIds));
+  }, [shownColIds, shownGroupIds, shownTabIds, shownBmIds]);
 
   // A group counts as "touched" if fully selected OR has any individually selected tabs.
   const groupsWithSelection = React.useMemo(() => {
