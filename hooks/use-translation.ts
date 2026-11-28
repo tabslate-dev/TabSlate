@@ -19,9 +19,9 @@ export function useTranslation() {
       let text = messages[key].message;
       if (substitutions) {
         const subs = Array.isArray(substitutions) ? substitutions : [substitutions];
-        subs.forEach((sub, index) => {
-          text = text.replace(`$${index + 1}`, sub);
-        });
+        // One pass with a function: what it returns is inserted as is and is never scanned again, so "$$", "$&", "$`"
+        // and "$'" in a name stay as typed and a name that looks like "$2" is not replaced by the second substitution.
+        text = text.replace(/\$([1-9])/g, (match: string, digit: string) => subs[Number(digit) - 1] ?? match);
       }
       return text;
     }
