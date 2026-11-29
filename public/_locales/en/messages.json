@@ -2740,6 +2740,9 @@
   "dragAnnounce_cancelled": {
     "message": "Drag cancelled"
   },
+  "dragAnnounce_instructions": {
+    "message": "To move this item, drag it with the mouse, or touch and hold it and then drag. Release it where you want to drop it, or press Escape to cancel."
+  },
   "dragNotice_favorited_one": {
     "message": "Added 1 bookmark to Favorites"
   },

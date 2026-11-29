@@ -10,6 +10,7 @@ import {
   type DragOverEvent,
   type DragStartEvent,
   type Modifiers,
+  type ScreenReaderInstructions,
   type UniqueIdentifier,
 } from "@dnd-kit/core";
 import { ActionNotice } from "@/components/dashboard/action-notice";
@@ -232,6 +233,13 @@ export function TabsDndProvider({ children }: { children: React.ReactNode }) {
     },
   }), [t]);
 
+  // The text every draggable's aria-describedby points to. dnd-kit's own is English and describes dragging with the
+  // keyboard, which the dashboard does not offer: a drag starts with the mouse or a held touch, and Escape cancels it.
+  const screenReaderInstructions = React.useMemo<ScreenReaderInstructions>(
+    () => ({ draggable: t("dragAnnounce_instructions") }),
+    [t],
+  );
+
   const highlightedDropId = decision?.executable ? overDropId : null;
   const overCollectionId = highlightedDropId !== null && isContentCollectionDropId(highlightedDropId)
     ? parseCollectionDropId(highlightedDropId)
@@ -248,7 +256,7 @@ export function TabsDndProvider({ children }: { children: React.ReactNode }) {
         sensors={sensors}
         autoScroll={AUTO_SCROLL}
         collisionDetection={pointerCollision}
-        accessibility={{ announcements }}
+        accessibility={{ announcements, screenReaderInstructions }}
         onDragStart={handleDragStart}
         onDragOver={handleDragOver}
         onDragEnd={handleDragEnd}

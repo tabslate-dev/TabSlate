@@ -2740,6 +2740,9 @@
   "dragAnnounce_cancelled": {
     "message": "已取消拖动"
   },
+  "dragAnnounce_instructions": {
+    "message": "要移动此项，请用鼠标拖动，或在触摸屏上按住后拖动。在目标位置松开即可放下，按 Esc 键取消。"
+  },
   "dragNotice_favorited_one": {
     "message": "已收藏 1 个书签"
   },
