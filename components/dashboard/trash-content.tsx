@@ -746,7 +746,16 @@ export function TrashContent() {
     return ids;
   }, [selectedGroupIds, selectedTabIds, allGroupTabs]);
 
-  const selectedCount = selectedColIds.size + groupsWithSelection.size + selectedBmIds.size;
+  // Each collection counts once, like a group: when it is selected or any bookmark inside it is. The bookmarks inside
+  // a collection do not count on their own, so Select All and the checkboxes give the same number for the same items,
+  // and it equals totalCount once everything is selected either way.
+  const selectedCount = React.useMemo(() => {
+    const collectionsWithSelection = trashedCollections.filter(
+      c => selectedColIds.has(c.id) || (collectionBookmarks[c.id] ?? []).some(b => selectedBmIds.has(b.id))
+    ).length;
+    const individualSelected = individualTrashedBookmarks.filter(b => selectedBmIds.has(b.id)).length;
+    return collectionsWithSelection + groupsWithSelection.size + individualSelected;
+  }, [trashedCollections, collectionBookmarks, individualTrashedBookmarks, selectedColIds, selectedBmIds, groupsWithSelection]);
 
   const toggleCol = (id: string) => {
     if (groupPurgePending) { return; }
@@ -866,7 +875,7 @@ export function TrashContent() {
       setSelectedTabIds(new Set(
         allGroupTabs.filter(t => trashedGroups.some(g => g.id === t.groupId)).map(t => t.id)
       ));
-      setSelectedBmIds(new Set(individualTrashedBookmarks.map(b => b.id)));
+      setSelectedBmIds(new Set(shownBmIds));
     }
   };
 
@@ -1034,9 +1043,15 @@ export function TrashContent() {
           deleteTabFromTrash(tabId);
         }
       }
-      // Batch all selected bookmarks into one push (≤900 per request) instead of N requests.
-      if (selectedBmIds.size > 0) {
-        permanentlyDeleteBookmarkBatch(Array.from(selectedBmIds));
+      // The collections' own purge removes the bookmarks inside them, as Empty Trash relies on, so those are left out
+      // here: they would be purged twice, and also when the collection's push fails and it is rolled back.
+      const purgedWithCollections = new Set(
+        Array.from(selectedColIds).flatMap(colId => (collectionBookmarks[colId] ?? []).map(b => b.id))
+      );
+      const bookmarkIdsToPurge = Array.from(selectedBmIds).filter(id => !purgedWithCollections.has(id));
+      // Batch the rest into one push (≤900 per request) instead of N requests.
+      if (bookmarkIdsToPurge.length > 0) {
+        permanentlyDeleteBookmarkBatch(bookmarkIdsToPurge);
       }
       clearSelection();
     },

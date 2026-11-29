@@ -14,13 +14,23 @@ import { makeBookmark, makeCollection, makeWorkspace } from "./helpers/library-f
  * left the page any other way than through the batch bar (restored or deleted from its own card, or taken away by a
  * pull) stayed in them. The bar still counted it, and the next batch Delete or Restore was refused with "That
  * destination is no longer available", or, for a group restored on its own, failed on a group that was no longer in
- * the trash. These tests act on one item from its own card and then use the batch bar, through the real stores and the
- * real translation hook. Each reads what it saw into one object, so that a failure shows every difference at once.
- * Assertions are on strings and plain values, because Bun takes minutes to print a DOM element when an assertion on
- * one fails.
+ * the trash. The first describe acts on one item from its own card and then uses the batch bar.
+ *
+ * The second is about the bookmarks inside trashed collections. Select All left them out, so a batch Restore after it
+ * brought each collection back empty. The bar counted a collection and each of its bookmarks, so Select All and the
+ * checkboxes gave different numbers for the same items, and after the checkboxes the button never read "Deselect All".
+ * And a batch Delete handed those bookmarks to the batch purge as well as deleting their collection, which purges them.
+ * Those tests select through Select All, the checkboxes and the cards, and read the bar, the stores and the ids handed
+ * to the batch purge.
+ *
+ * All of them run through the real stores and the real translation hook. Each reads what it saw into one object, so
+ * that a failure shows every difference at once. Assertions are on strings and plain values, because Bun takes
+ * minutes to print a DOM element when an assertion on one fails.
  */
 const replacer = createModuleReplacer();
 let app: AppModules;
+/** The store's own batch purge, which a case replaces by a recorder and beforeEach puts back. */
+let realBatchPurge: ReturnType<AppModules["useBookmarksStore"]["getState"]>["permanentlyDeleteBatch"];
 let useI18nStore: typeof import("@/store/i18n-store").useI18nStore;
 let useGroupsStore: typeof import("@/store/groups-store").useGroupsStore;
 let syncModule: typeof import("@/lib/sync-engine");
@@ -37,6 +47,8 @@ const BETA = makeBookmark("beta", { title: "Beta page", deletedAt: 200 });
 const COLLECTION = makeCollection("old", HOME, { name: "Reading list", deletedAt: 100 });
 const NESTED_ONE = makeBookmark("nested-one", { title: "Nested one", collectionId: COLLECTION.id, deletedAt: 150 });
 const NESTED_TWO = makeBookmark("nested-two", { title: "Nested two", collectionId: COLLECTION.id, deletedAt: 140 });
+// The active default collection: where a bookmark ends up that is restored without a collection of its own, or that is moved out of a restored one.
+const INBOX = makeCollection("inbox", HOME, { name: "Inbox", isDefault: true });
 const GROUP: SavedGroup = { id: "research", name: "Research", color: "blue", isCompact: false, createdAt: "2026-01-01T00:00:00.000Z", seq: 0, deletedAt: 100, workspaceId: HOME };
 // Two tabs, so that selecting one of them does not select the group.
 const TAB_ONE: GroupTab = { id: "tab-one", groupId: GROUP.id, title: "Tab one", url: "https://example.com/tab-one", favicon: "", position: 0 };
@@ -45,6 +57,7 @@ const TAB_TWO: GroupTab = { id: "tab-two", groupId: GROUP.id, title: "Tab two", 
 beforeAll(async () => {
   setupDom();
   app = await installAppModules(replacer);
+  realBatchPurge = app.useBookmarksStore.getState().permanentlyDeleteBatch;
   // The real IndexedDB request never settles here, and a single bookmark delete awaits its write.
   const realIdb = await import("@/lib/idb");
   await replacer.replace("@/lib/idb", { ...realIdb, idbPut: async () => {} });
@@ -80,8 +93,8 @@ beforeEach(() => {
   view = null;
   app.useWorkspaceStore.setState({ activeWorkspaceId: HOME, workspaces: [makeWorkspace(HOME)], collections: [] });
   // Loaded: the page's own load returns at once and the store works on its state, not on reads that never settle.
-  // A restore adds to the active bookmarks and their counts, so those start empty.
-  app.useBookmarksStore.setState({ trashedBookmarks: [], _trashedLoaded: true, bookmarks: new Map(), countsByCollection: {} });
+  // A restore adds to the active bookmarks and their counts, so those start empty. The batch purge is the store's own.
+  app.useBookmarksStore.setState({ trashedBookmarks: [], _trashedLoaded: true, bookmarks: new Map(), countsByCollection: {}, permanentlyDeleteBatch: realBatchPurge });
   useGroupsStore.setState({ groups: [], groupTabs: [] });
 });
 
@@ -171,6 +184,17 @@ function barButton(text: string): HTMLElement {
   return getByText(text, bar);
 }
 
+/** The bar's button that selects everything. It reads "Deselect All", and clears the selection, once everything is selected. */
+function selectAllButton(): HTMLElement {
+  const bar = selectedLabel()?.parentElement;
+  const button = Array.from(bar?.querySelectorAll<HTMLElement>("button") ?? [])
+    .find((candidate) => ["Select All", "Deselect All"].includes(candidate.textContent?.trim() ?? ""));
+  if (!button) {
+    throw new Error("No Select All button in the batch bar");
+  }
+  return button;
+}
+
 function alertTexts(): string[] {
   return Array.from(document.body.querySelectorAll('[role="alert"]')).map((alert) => alert.textContent ?? "");
 }
@@ -182,6 +206,31 @@ function trashedIds(): string[] {
 /** The ids of the bookmarks that are not in the trash, in the order they came out of it. */
 function restoredIds(): string[] {
   return [...app.useBookmarksStore.getState().bookmarks.keys()];
+}
+
+/** "id@collection" for each bookmark, which shows into which collection a restore put it. Sorted, so the order a restore went in does not matter. */
+function placed(bookmarks: Iterable<Bookmark>): string[] {
+  return [...bookmarks].map((bookmark) => `${bookmark.id}@${bookmark.collectionId}`).sort();
+}
+
+/** What a batch Restore left behind: the alerts, whether the collection is back, and where the active and the still trashed bookmarks are. */
+function afterRestore(): { alerts: string[]; collectionRestored: boolean; restored: string[]; trashed: string[] } {
+  const collection = app.useWorkspaceStore.getState().collections.find((candidate) => candidate.id === COLLECTION.id);
+  const { bookmarks, trashedBookmarks } = app.useBookmarksStore.getState();
+  return {
+    alerts: alertTexts(),
+    collectionRestored: collection !== undefined && collection.deletedAt === undefined,
+    restored: placed(bookmarks.values()),
+    trashed: placed(trashedBookmarks),
+  };
+}
+
+/** Shows the page with the store's batch purge replaced by a recorder, and returns what it is given, one array per call. The page reads the action when it renders. */
+function mountRecordingBatchPurges(): string[][] {
+  const batches: string[][] = [];
+  app.useBookmarksStore.setState({ permanentlyDeleteBatch: (ids) => { batches.push(ids); } });
+  mount();
+  return batches;
 }
 
 /** What a tab's own card can do to it that takes it out of the trash. */
@@ -240,7 +289,7 @@ describe("TrashContent: the selection keeps only what the trash shows", () => {
     mount();
     check(COLLECTION.name);
     select(ALPHA.title);
-    expect(barText()).toBe("4 selected");
+    expect(barText()).toBe("2 selected");
     restoreOf(COLLECTION.name);
     const counted = barText();
     click(barButton("Delete"));
@@ -254,7 +303,7 @@ describe("TrashContent: the selection keeps only what the trash shows", () => {
     mount();
     check(COLLECTION.name);
     select(ALPHA.title);
-    expect(barText()).toBe("4 selected");
+    expect(barText()).toBe("2 selected");
     await chooseDeletePermanently(COLLECTION.name);
     await confirm();
     const counted = barText();
@@ -306,5 +355,78 @@ describe("TrashContent: the selection keeps only what the trash shows", () => {
       trashBookmarks(BETA);
     });
     expect(barText()).toBe("1 selected");
+  });
+});
+
+/** Two ways to select the collection with its two bookmarks, and ALPHA: all at once, or by hand. */
+const SELECT_EVERYTHING: ReadonlyArray<readonly [string, () => void]> = [
+  ["Select All", () => { click(getByText("Select All")); }],
+  ["the checkboxes", () => {
+    check(COLLECTION.name);
+    select(ALPHA.title);
+  }],
+];
+
+describe("TrashContent: Select All, the count and the batch actions cover the bookmarks inside trashed collections", () => {
+  test("Select All, then the batch Restore, brings the collection back with its bookmarks", () => {
+    app.useWorkspaceStore.setState({ collections: [COLLECTION, INBOX] });
+    trashBookmarks(NESTED_ONE, NESTED_TWO);
+    mount();
+    click(getByText("Select All"));
+    click(barButton("Restore"));
+    expect(afterRestore())
+      .toEqual({ alerts: [], collectionRestored: true, restored: ["nested-one@old", "nested-two@old"], trashed: [] });
+  });
+
+  for (const [route, selectEverything] of SELECT_EVERYTHING) {
+    test(`selecting everything through ${route} counts the collection once, and the bar then offers Deselect All`, () => {
+      app.useWorkspaceStore.setState({ collections: [COLLECTION] });
+      trashBookmarks(ALPHA, NESTED_ONE, NESTED_TWO);
+      mount();
+      selectEverything();
+      const counted = barText();
+      const button = selectAllButton();
+      const label = button.textContent;
+      click(button);
+      expect({ counted, label, afterPress: barText() })
+        .toEqual({ counted: "2 selected", label: "Deselect All", afterPress: "no bar" });
+    });
+  }
+
+  test("Select All after checking a collection by hand keeps its bookmarks selected, and the batch Restore brings them back with it", () => {
+    app.useWorkspaceStore.setState({ collections: [COLLECTION, INBOX] });
+    trashBookmarks(ALPHA, NESTED_ONE, NESTED_TWO);
+    mount();
+    check(COLLECTION.name);
+    click(barButton("Select All"));
+    click(barButton("Restore"));
+    // ALPHA is not in a collection, so it goes to the default one.
+    expect(afterRestore())
+      .toEqual({ alerts: [], collectionRestored: true, restored: ["alpha@inbox", "nested-one@old", "nested-two@old"], trashed: [] });
+  });
+
+  for (const [route, selectEverything] of SELECT_EVERYTHING) {
+    test(`a batch Delete after ${route} hands only the bookmark listed on its own to the batch purge`, async () => {
+      app.useWorkspaceStore.setState({ collections: [COLLECTION] });
+      trashBookmarks(ALPHA, NESTED_ONE, NESTED_TWO);
+      const batches = mountRecordingBatchPurges();
+      selectEverything();
+      click(barButton("Delete"));
+      await confirm();
+      // The deleted collection's own purge removes the bookmarks inside it, so they are not purged a second time.
+      expect({ batches, alerts: alertTexts() }).toEqual({ batches: [[ALPHA.id]], alerts: [] });
+    });
+  }
+
+  test("a batch Delete of a bookmark inside a collection that is not selected still hands it to the batch purge", async () => {
+    app.useWorkspaceStore.setState({ collections: [COLLECTION] });
+    trashBookmarks(NESTED_ONE, NESTED_TWO);
+    const batches = mountRecordingBatchPurges();
+    // The collection card opens on a click.
+    click(getByText(COLLECTION.name));
+    select(NESTED_ONE.title);
+    click(barButton("Delete"));
+    await confirm();
+    expect({ batches, alerts: alertTexts() }).toEqual({ batches: [[NESTED_ONE.id]], alerts: [] });
   });
 });
