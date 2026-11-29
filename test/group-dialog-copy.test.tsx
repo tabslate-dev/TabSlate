@@ -87,7 +87,7 @@ function referencedText(root: Element, attribute: "aria-labelledby" | "aria-desc
   return id ? textOf(document.getElementById(id) ?? root) : "";
 }
 
-/** The labels of the dialog's fields, in order: the group name, the theme color and the list of tabs to save. */
+/** The labels of the dialog's fields, in order: the group name, the group color and the list of tabs to save. */
 const labels = () => Array.from(dialog().querySelectorAll("label"), ownText);
 
 /** The buttons of the footer, in order: cancel, then save. */
@@ -139,7 +139,7 @@ const COPY: Record<Locale, Copy> = {
   zh_CN: {
     title: "新建已保存分组",
     description: "创建新的已保存分组，设置名称、颜色并选择要保存的标签页。",
-    labels: ["分组名称", "主题颜色", "选择要保存的标签页"],
+    labels: ["分组名称", "分组颜色", "选择要保存的标签页"],
     namePlaceholder: "例如：工作、社交…",
     compactName: "显示简称",
     fullName: "显示全称",
@@ -151,7 +151,7 @@ const COPY: Record<Locale, Copy> = {
   en: {
     title: "New Saved Group",
     description: "Create a new saved tab group with a name, color, and selected tabs.",
-    labels: ["Group name", "Theme Color", "Select Tabs to Save"],
+    labels: ["Group name", "Group Color", "Select Tabs to Save"],
     namePlaceholder: "e.g. Work, Social...",
     compactName: "Show compact name",
     fullName: "Show full name",
@@ -224,7 +224,7 @@ const NEW_MESSAGES: Record<string, Record<Locale, string>> = {
   groupDialog_namePlaceholder: { en: COPY.en.namePlaceholder, zh_CN: COPY.zh_CN.namePlaceholder },
   groupDialog_showCompactName: { en: COPY.en.compactName, zh_CN: COPY.zh_CN.compactName },
   groupDialog_showFullName: { en: COPY.en.fullName, zh_CN: COPY.zh_CN.fullName },
-  groupDialog_themeColor: { en: "Theme Color", zh_CN: "主题颜色" },
+  groupDialog_themeColor: { en: "Group Color", zh_CN: "分组颜色" },
   groupDialog_selectTabs: { en: "Select Tabs to Save", zh_CN: "选择要保存的标签页" },
   groupDialog_noOpenTabs: { en: COPY.en.emptyWindow, zh_CN: COPY.zh_CN.emptyWindow },
 };

@@ -1695,19 +1695,19 @@
     "message": "跟随系统"
   },
   "workspaceManager_title": {
-    "message": "Workspace 管理"
+    "message": "工作区管理"
   },
   "workspaceManager_quotaTitle": {
     "message": "统一配额用量"
   },
   "workspaceManager_description": {
-    "message": "管理此账号中的所有 Workspace，包括保留期内已删除的 Workspace。"
+    "message": "管理此账号中的所有工作区，包括保留期内已删除的工作区。"
   },
   "workspaceManager_open": {
-    "message": "Workspace 管理"
+    "message": "工作区管理"
   },
   "workspaceManager_tabsLabel": {
-    "message": "Workspace 状态"
+    "message": "工作区状态"
   },
   "workspaceManager_inUseTab": {
     "message": "使用中"
@@ -1716,7 +1716,7 @@
     "message": "已删除"
   },
   "workspaceManager_create": {
-    "message": "创建 Workspace"
+    "message": "创建工作区"
   },
   "workspaceManager_switch": {
     "message": "切换"
@@ -1744,33 +1744,33 @@
     "message": "永久删除"
   },
   "workspaceManager_noActive": {
-    "message": "暂无使用中的 Workspace。"
+    "message": "暂无使用中的工作区。"
   },
   "workspaceManager_noDeleted": {
-    "message": "暂无已删除的 Workspace。"
+    "message": "暂无已删除的工作区。"
   },
   "workspaceManager_collectionCount_one": {
-    "message": "$1 个 Collection",
+    "message": "$1 个收藏集",
     "placeholders": { "count": { "content": "$1" } }
   },
   "workspaceManager_collectionCount_other": {
-    "message": "$1 个 Collections",
+    "message": "$1 个收藏集",
     "placeholders": { "count": { "content": "$1" } }
   },
   "workspaceManager_bookmarkCount_one": {
-    "message": "$1 个 Bookmark",
+    "message": "$1 个书签",
     "placeholders": { "count": { "content": "$1" } }
   },
   "workspaceManager_bookmarkCount_other": {
-    "message": "$1 个 Bookmarks",
+    "message": "$1 个书签",
     "placeholders": { "count": { "content": "$1" } }
   },
   "workspaceManager_groupCount_one": {
-    "message": "$1 个 Saved Group",
+    "message": "$1 个已保存分组",
     "placeholders": { "count": { "content": "$1" } }
   },
   "workspaceManager_groupCount_other": {
-    "message": "$1 个 Saved Groups",
+    "message": "$1 个已保存分组",
     "placeholders": { "count": { "content": "$1" } }
   },
   "workspaceManager_deletedAt": {
@@ -1798,40 +1798,40 @@
     "message": "仍计入配额"
   },
   "workspaceManager_lastActiveGuard": {
-    "message": "请先创建或恢复另一个 Workspace。"
+    "message": "请先创建或恢复另一个工作区。"
   },
   "workspaceManager_updateServerRequired": {
-    "message": "请更新 TabSlate 服务端后再安全管理已删除的 Workspace。"
+    "message": "请更新 TabSlate 服务端后再安全管理已删除的工作区。"
   },
   "workspaceManager_offlinePurge": {
-    "message": "请连接服务端后再永久删除此 Workspace。"
+    "message": "请连接服务端后再永久删除此工作区。"
   },
   "workspaceManager_actionFailed": {
-    "message": "无法更新此 Workspace，请重试。"
+    "message": "无法更新此工作区，请重试。"
   },
   "workspaceManager_purgePending": {
-    "message": "服务端尚未确认永久删除，Workspace 已保留。"
+    "message": "服务端尚未确认永久删除，工作区已保留。"
   },
   "workspaceManager_createFailed": {
-    "message": "无法创建 Workspace，请检查配额后重试。"
+    "message": "无法创建工作区，请检查配额后重试。"
   },
   "workspaceManager_createDialogTitle": {
-    "message": "创建 Workspace"
+    "message": "创建工作区"
   },
   "workspaceManager_renameDialogTitle": {
-    "message": "重命名 Workspace"
+    "message": "重命名工作区"
   },
   "workspaceManager_recolorDialogTitle": {
-    "message": "更改 Workspace 颜色"
+    "message": "更改工作区颜色"
   },
   "workspaceManager_formDescription": {
-    "message": "为此 Workspace 选择清晰的名称和颜色。"
+    "message": "为此工作区选择清晰的名称和颜色。"
   },
   "workspaceManager_name": {
     "message": "名称"
   },
   "workspaceManager_namePlaceholder": {
-    "message": "我的 Workspace"
+    "message": "我的工作区"
   },
   "workspaceManager_color": {
     "message": "颜色"
@@ -1847,30 +1847,30 @@
     "message": "取消"
   },
   "workspaceManager_deleteDialogTitle": {
-    "message": "删除 Workspace？"
+    "message": "删除工作区？"
   },
   "workspaceManager_deleteDialogDescription": {
-    "message": "删除“$1”，并完整保留其中的 Collections、Bookmarks 和 Saved Groups？",
+    "message": "删除“$1”，并完整保留其中的收藏集、书签和已保存分组？",
     "placeholders": { "workspace": { "content": "$1" } }
   },
   "workspaceManager_deleteDialogDescriptionFallback": {
-    "message": "删除此 Workspace，并完整保留其中的全部内容？"
+    "message": "删除此工作区，并完整保留其中的全部内容？"
   },
   "workspaceManager_confirmDelete": {
-    "message": "删除 Workspace"
+    "message": "删除工作区"
   },
   "workspaceManager_deleting": {
     "message": "正在删除…"
   },
   "workspaceManager_permanentDialogTitle": {
-    "message": "永久删除 Workspace？"
+    "message": "永久删除工作区？"
   },
   "workspaceManager_permanentDialogDescription": {
     "message": "“$1”及其中的全部内容将被永久删除且无法恢复。",
     "placeholders": { "workspace": { "content": "$1" } }
   },
   "workspaceManager_permanentDialogDescriptionFallback": {
-    "message": "此 Workspace 及其中的全部内容将被永久删除且无法恢复。"
+    "message": "此工作区及其中的全部内容将被永久删除且无法恢复。"
   },
   "workspaceManager_typeName": {
     "message": "输入 $1 以确认",
@@ -1883,13 +1883,13 @@
     "message": "正在永久删除…"
   },
   "workspaceManager_loadingData": {
-    "message": "正在加载完整的 Workspace 数量…"
+    "message": "正在加载完整的工作区数量…"
   },
   "workspaceManager_loadingFailed": {
-    "message": "无法加载 Workspace 数量，请关闭此窗口后重试。"
+    "message": "无法加载工作区数量，请关闭此窗口后重试。"
   },
   "workspaceManager_actionInProgress": {
-    "message": "另一个 Workspace 操作正在进行中。"
+    "message": "另一个工作区操作正在进行中。"
   },
   "workspaceVisibility_targetUnavailable": {
     "message": "该目标已不可用，已刷新你的选择。"
@@ -1903,10 +1903,10 @@
     "placeholders": { "count": { "content": "$1" } }
   },
   "workspaceVisibility_alreadyInCollection": {
-    "message": "已在此 Collection 中。"
+    "message": "已在此收藏集中。"
   },
   "workspaceVisibility_dropDefault": {
-    "message": "拖放以保存到默认 Collection"
+    "message": "拖放以保存到默认收藏集"
   },
   "workspaceVisibility_dropCollection": {
     "message": "拖放以保存到“$1”",
@@ -1921,7 +1921,7 @@
     "placeholders": { "collection": { "content": "$1" } }
   },
   "tabsPanel_saveCollectionDesc": {
-    "message": "将 $1 个标签页保存为新的书签 Collection。",
+    "message": "将 $1 个标签页保存为新的收藏集。",
     "placeholders": { "count": { "content": "$1" } }
   },
   "tabsPanel_saveCollectionCount_one": {
@@ -1933,7 +1933,7 @@
     "placeholders": { "count": { "content": "$1" } }
   },
   "tabsPanel_collectionNamePlaceholder": {
-    "message": "Collection 名称…"
+    "message": "收藏集名称…"
   },
   "tabsPanel_save": {
     "message": "保存"
@@ -2239,25 +2239,25 @@
     "message": "编辑…"
   },
   "collectionMenu_more": {
-    "message": "集合操作"
+    "message": "收藏集操作"
   },
   "collectionDialog_newTitle": {
-    "message": "新建集合"
+    "message": "新建收藏集"
   },
   "collectionDialog_editTitle": {
-    "message": "编辑集合"
+    "message": "编辑收藏集"
   },
   "collectionDialog_newDesc": {
-    "message": "创建一个集合来整理书签。"
+    "message": "创建一个收藏集来整理书签。"
   },
   "collectionDialog_editDesc": {
-    "message": "修改这个集合的名称和图标。"
+    "message": "修改这个收藏集的名称和图标。"
   },
   "collectionDialog_nameLabel": {
     "message": "名称"
   },
   "collectionDialog_namePlaceholder": {
-    "message": "我的集合"
+    "message": "我的收藏集"
   },
   "collectionDialog_iconLabel": {
     "message": "图标"
@@ -2284,7 +2284,7 @@
     "message": "显示全称"
   },
   "groupDialog_themeColor": {
-    "message": "主题颜色"
+    "message": "分组颜色"
   },
   "groupDialog_selectTabs": {
     "message": "选择要保存的标签页"
