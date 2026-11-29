@@ -30,6 +30,7 @@ const getAllWindows = mock((_query: object, callback: (found: FakeWindow[]) => v
 let app: AppModules;
 let useAdsStore: typeof import("@/store/ads-store").useAdsStore;
 let TabsRail: typeof import("@/components/dashboard/tabs-rail").TabsRail;
+let cardSurfaceClasses: string[] = [];
 let view: RenderResult | null = null;
 let windows: FakeWindow[] = [];
 let messageListeners: Array<(message: ExtensionMessage) => void> = [];
@@ -38,6 +39,7 @@ const docs: FakeTab = { id: 1, windowId: 10, title: "TanStack Virtual", url: "ht
 const mail: FakeTab = { id: 2, windowId: 10, title: "Inbox", url: "https://mail.example.com/inbox", active: true };
 const other: FakeTab = { id: 3, windowId: 20, title: "Other window", url: "https://other.example.com/", active: true };
 const internal: FakeTab = { id: 4, windowId: 10, title: "Extensions", url: "chrome://extensions", active: false };
+const notes: FakeTab = { id: 5, windowId: 10, title: "notes.txt", url: "file:///Users/me/notes.txt", active: false };
 
 beforeAll(async () => {
   setupDom();
@@ -57,6 +59,10 @@ beforeAll(async () => {
       },
     },
   });
+  const { CARD_SURFACE_CLASSES } = await importFresh<typeof import("@/components/dashboard/bookmark-card/card-state")>(
+    "components/dashboard/bookmark-card/card-state.ts",
+  );
+  cardSurfaceClasses = CARD_SURFACE_CLASSES.split(/\s+/);
   ({ TabsRail } = await importFresh<typeof import("@/components/dashboard/tabs-rail")>("components/dashboard/tabs-rail.tsx"));
 });
 afterAll(async () => {
@@ -91,16 +97,42 @@ async function renderRail(): Promise<void> {
 }
 const rows = () => Array.from(document.querySelectorAll("[data-rail-tab]"));
 
-test("lists the focused window's tabs as single lines, with the count in the header", async () => {
+test("lists the focused window's tabs as two-line cards, with the count in the header", async () => {
   await renderRail();
 
   expect(rows().map((row) => row.getAttribute("data-rail-tab"))).toEqual(["1", "2"]);
-  expect(rows()[0]?.className).toContain("h-8");
-  expect(rows()[0]?.textContent).toBe("TanStack Virtual");
-  expect(rows()[0]?.getAttribute("title")).toContain("tanstack.com");
+  const first = rows()[0];
+  expect(first?.className).toContain("h-[46px]");
+  expect(first?.querySelector("[data-rail-tab-title]")?.textContent).toBe("TanStack Virtual");
+  expect(first?.querySelector("[data-rail-tab-host]")?.textContent).toBe("tanstack.com");
+  // In document order the title line comes before the host line.
+  const lines = Array.from(first?.querySelectorAll("[data-rail-tab-title], [data-rail-tab-host]") ?? []);
+  expect(lines.map((line) => line.textContent)).toEqual(["TanStack Virtual", "tanstack.com"]);
+  expect(first?.getAttribute("title")).toContain("tanstack.com");
   const header = getBySelector("[data-tabs-rail] header");
   expect(header.textContent).toContain("tabsRail_title");
   expect(header.textContent).toContain("2");
+});
+
+test("a tab whose address has no host shows the title alone, in a card of the same height", async () => {
+  windows = [{ id: 10, focused: true, tabs: [notes] }];
+  await renderRail();
+
+  const row = rows()[0];
+  expect(row?.className).toContain("h-[46px]");
+  expect(row?.querySelector("[data-rail-tab-title]")?.textContent).toBe("notes.txt");
+  expect(row?.querySelectorAll("[data-rail-tab-host]").length).toBe(0);
+  expect(row?.getAttribute("title")).toBe("notes.txt");
+});
+
+test("each tab card has the bookmark cards' surface, and no hover tint of its own", async () => {
+  await renderRail();
+
+  expect(rows()).toHaveLength(2);
+  for (const row of rows()) {
+    expect(cardSurfaceClasses.filter((name) => !row.classList.contains(name))).toEqual([]);
+    expect(row.classList.contains("hover:bg-foreground/5")).toBe(false);
+  }
 });
 
 test("is 248px wide, hidden below lg, and divided from the content by one line", async () => {
@@ -112,10 +144,11 @@ test("is 248px wide, hidden below lg, and divided from the content by one line",
   expect(rail.className).toContain("border-l");
 });
 
-test("marks the current tab", async () => {
+test("marks the current tab with the dot alone, not with a tint", async () => {
   await renderRail();
   expect(rows()[0]?.querySelector('[aria-label="tabsRail_activeTab"]')).toBeNull();
   expect(rows()[1]?.querySelector('[data-rail-tab-status] [aria-label="tabsRail_activeTab"]')).not.toBeNull();
+  expect(rows()[1]?.classList.contains("bg-foreground/[0.04]")).toBe(false);
 });
 
 test("a click switches to the tab, and the whole row is the drag source", async () => {

@@ -112,7 +112,7 @@ TabSlate/
 │       │   ├── sponsored-card.tsx # 赞助卡片（homepageAds 中的一条）
 │       │   └── row-metrics.ts  # 滚动区留白、行高估算、常用栏容量、整段高亮的位置
 │       ├── workspace-rail.tsx  # 最左侧工作区切换轨道
-│       ├── tabs-rail.tsx       # 最右侧打开的标签页面板（248px，由顶栏开关收起）；TabsRail、RailTabRow；已在书签中的标签页显示对勾，底部是拖拽提示
+│       ├── tabs-rail.tsx       # 最右侧打开的标签页面板（248px，由顶栏开关收起）；TabsRail、RailTabRow（每个标签页是一张双行小卡片：标题和域名）；已在书签中的标签页显示对勾，底部是拖拽提示
 │       ├── settings-dialog.tsx # 设置对话框：General（全局搜索浮层开关、导入书签等）/ Plan（套餐配额）/ Account（账户信息、删除账户）三个标签页
 │       ├── bookmark-card/      # 书签卡片
 │       │   ├── index.tsx       # BookmarkCard：variant = grid（卡片）/ list（列表行）/ gallery（画廊）

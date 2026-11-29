@@ -1,6 +1,7 @@
 import * as React from "react";
 import { useDraggable } from "@dnd-kit/core";
 import { Check, ChevronDown, Globe, GripVertical, Loader2 } from "lucide-react";
+import { CARD_SURFACE_CLASSES } from "@/components/dashboard/bookmark-card/card-state";
 import { coverHost } from "@/components/dashboard/bookmark-cover";
 import {
   DropdownMenu,
@@ -44,9 +45,12 @@ interface RailTabRowProps {
 }
 
 /**
- * One open tab: a 32px line that switches to the tab on click and can be
+ * One open tab: a two-line card, the title and the host below it (the title
+ * alone when the address has no host), on the bookmark cards' surface so it
+ * reads as something to drag. It switches to the tab on click and can be
  * dragged to a collection. A tab already saved as a bookmark shows a check,
- * which takes the place of the current-tab dot.
+ * which takes the place of the current-tab dot; the dot alone marks the
+ * current tab.
  */
 export const RailTabRow = React.memo(function RailTabRow({ tab, saved, onFocus }: RailTabRowProps) {
   const { t } = useTranslation();
@@ -75,13 +79,18 @@ export const RailTabRow = React.memo(function RailTabRow({ tab, saved, onFocus }
       title={host ? `${tab.title}\n${host}` : tab.title}
       onClick={() => onFocus(tab)}
       className={cn(
-        "flex h-8 w-full shrink-0 cursor-grab touch-none items-center gap-2 rounded-md px-2 text-left hover:bg-foreground/5 active:cursor-grabbing",
-        tab.active && "bg-foreground/[0.04]",
+        "flex h-[46px] w-full shrink-0 cursor-grab touch-none items-center gap-2 rounded-md px-2.5 text-left transition-shadow duration-[120ms] active:cursor-grabbing motion-reduce:transition-none",
+        CARD_SURFACE_CLASSES,
         isDragging && "opacity-40",
       )}
     >
       <FaviconImage src={tab.favIconUrl} className="size-4 shrink-0 rounded-sm" />
-      <span className="min-w-0 flex-1 truncate text-[13px]">{tab.title}</span>
+      <span className="min-w-0 flex-1">
+        <span data-rail-tab-title="" className="block truncate text-[13px] leading-[18px]">{tab.title}</span>
+        {host !== "" && (
+          <span data-rail-tab-host="" className="block truncate text-[11.5px] leading-4 text-muted-foreground">{host}</span>
+        )}
+      </span>
       <span data-rail-tab-status="" className="flex shrink-0 items-center">
         {saved ? (
           <span role="img" aria-label={t("tabsRail_saved")} className="flex">
@@ -241,7 +250,7 @@ function TabsRailPanel() {
         )}
       </header>
 
-      <div className="flex flex-1 flex-col gap-px overflow-y-auto px-2 pb-2">
+      <div className="flex flex-1 flex-col gap-1 overflow-y-auto px-2 pb-2 pt-0.5">
         {loading && (
           <div className="flex justify-center py-8">
             <Loader2 className="size-4 animate-spin text-muted-foreground" />
