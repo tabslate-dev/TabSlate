@@ -924,6 +924,15 @@
       }
     }
   },
+  "settings_planFreeAccountTitle": {
+    "message": "免费版账户"
+  },
+  "settings_planProAccountTitle": {
+    "message": "专业版账户"
+  },
+  "settings_planPremiumAccountTitle": {
+    "message": "高级版账户"
+  },
   "settings_planRenewsOn": {
     "message": "下次续订：$1",
     "placeholders": {

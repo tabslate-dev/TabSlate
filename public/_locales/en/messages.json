@@ -924,6 +924,15 @@
       }
     }
   },
+  "settings_planFreeAccountTitle": {
+    "message": "Free Account"
+  },
+  "settings_planProAccountTitle": {
+    "message": "Pro Account"
+  },
+  "settings_planPremiumAccountTitle": {
+    "message": "Premium Account"
+  },
   "settings_planRenewsOn": {
     "message": "Renews on $1",
     "placeholders": {

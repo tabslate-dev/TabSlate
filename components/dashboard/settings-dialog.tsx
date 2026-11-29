@@ -180,6 +180,23 @@ function DeleteAccountDialog({
   );
 }
 
+type KnownPlan = "free" | "pro" | "premium";
+
+/**
+ * The plans the server sends today, each with a title message of its own. A code that is not one of them (the server may
+ * add plans) keeps the generic title with the code in it, which the heading's CSS capitalizes: showing the code is better
+ * than naming the wrong plan.
+ */
+const PLAN_ACCOUNT_TITLE_KEYS: Record<KnownPlan, string> = {
+  free: "settings_planFreeAccountTitle",
+  pro: "settings_planProAccountTitle",
+  premium: "settings_planPremiumAccountTitle",
+};
+
+function isKnownPlan(plan: string): plan is KnownPlan {
+  return plan === "free" || plan === "pro" || plan === "premium";
+}
+
 export function SettingsDialog({ open, onOpenChange, initialTab = "general" }: SettingsDialogProps) {
   const { t, tNode, language } = useTranslation();
   const dateLocale = resolveDisplayLocale(language);
@@ -360,7 +377,9 @@ export function SettingsDialog({ open, onOpenChange, initialTab = "general" }: S
                       {badgeText}
                     </span>
                     <h3 className="text-lg font-bold tracking-tight mt-2 capitalize">
-                      {t("settings_planAccountTitle", [planName])}
+                      {isKnownPlan(planName)
+                        ? t(PLAN_ACCOUNT_TITLE_KEYS[planName])
+                        : t("settings_planAccountTitle", [planName])}
                     </h3>
                     {subscription && subscription.plan !== "free" && subscription.expires_at && (
                       <p className="text-xs text-muted-foreground mt-1">
