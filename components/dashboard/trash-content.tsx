@@ -412,7 +412,7 @@ export function TrashedGroupCard({
   selectedTabIds: Set<string>;
   onToggleTab: (tabId: string) => void;
   onPermanentlyDeleteGroup: () => void;
-  onPermanentlyDeleteTab: (tabId: string) => void;
+  onPermanentlyDeleteTab: (tab: GroupTab) => void;
   actionsDisabled?: boolean;
 }) {
   const { t } = useTranslation();
@@ -574,7 +574,7 @@ export function TrashedGroupCard({
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem
                         className="text-destructive focus:text-destructive"
-                        onClick={() => onPermanentlyDeleteTab(tab.id)}
+                        onClick={() => onPermanentlyDeleteTab(tab)}
                       >
                         <XCircle className="size-4 mr-2" />
                         {t("trashContent_deletePermanently")}
@@ -936,6 +936,20 @@ export function TrashContent() {
     }
   );
 
+  // The confirmation names the tab by its title. The tab row shows the URL under the title, so a tab whose title is
+  // empty or only spaces is named by the URL.
+  const requestTabPurge = (tab: GroupTab) => requestConfirm(
+    t("trashContent_tabDeleteConfirmTitle"),
+    t("trashContent_tabDeleteConfirmDesc", [tab.title.trim() === "" ? tab.url : tab.title]),
+    () => {
+      if (!purgeTargetsStillVisible({ tabIds: [tab.id] })) {
+        rejectStalePurge();
+        return;
+      }
+      deleteTabFromTrash(tab.id);
+    }
+  );
+
   const handleBatchRestore = () => {
     if (groupPurgePending) { return; }
     const workspaceState = useWorkspaceStore.getState();
@@ -1214,17 +1228,7 @@ export function TrashContent() {
                     },
                   })
                 )}
-                onPermanentlyDeleteTab={(tabId) => requestConfirm(
-                  t("trashContent_tabDeleteConfirmTitle"),
-                  t("trashContent_tabDeleteConfirmDesc"),
-                  () => {
-                    if (!purgeTargetsStillVisible({ tabIds: [tabId] })) {
-                      rejectStalePurge();
-                      return;
-                    }
-                    deleteTabFromTrash(tabId);
-                  }
-                )}
+                onPermanentlyDeleteTab={requestTabPurge}
               />
             ))}
           </div>

@@ -1512,7 +1512,12 @@
     "message": "确定永久删除标签页？"
   },
   "trashContent_tabDeleteConfirmDesc": {
-    "message": "此标签页将被永久删除且无法恢复。"
+    "message": "“$1”将被永久删除且无法恢复。",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
   },
   "trashContent_bookmarkDeleteConfirmTitle": {
     "message": "确定永久删除书签？"

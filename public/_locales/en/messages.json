@@ -1512,7 +1512,12 @@
     "message": "Delete tab permanently?"
   },
   "trashContent_tabDeleteConfirmDesc": {
-    "message": "This tab will be permanently deleted and cannot be recovered."
+    "message": "“$1” will be permanently deleted and cannot be recovered.",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
   },
   "trashContent_bookmarkDeleteConfirmTitle": {
     "message": "Delete bookmark permanently?"

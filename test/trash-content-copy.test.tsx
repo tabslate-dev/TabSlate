@@ -5,7 +5,7 @@ import en from "../public/_locales/en/messages.json";
 import zhCN from "../public/_locales/zh_CN/messages.json";
 import type { GroupTab, SavedGroup } from "@/store/groups-store";
 import { createModuleReplacer, importFresh } from "./helpers/module-replacer";
-import { click, getBySelector, getByText, installAppModules, openDropdown, render, setupDom, teardownDom, type AppModules, type RenderResult } from "./helpers/dom-environment";
+import { click, getBySelector, getByText, installAppModules, openDropdown, render, setupDom, teardownDom, wait, type AppModules, type RenderResult } from "./helpers/dom-environment";
 import { makeBookmark, makeCollection, makeWorkspace } from "./helpers/library-fixtures";
 
 type Locale = "en" | "zh_CN";
@@ -22,6 +22,10 @@ interface Copy {
  * hook and the real message files, as a Chinese UI would: English left behind shows up as the received text, and a
  * missing message cannot hide behind a translator that answers with the key. Assertions are on strings, because Bun
  * takes minutes to print a DOM element when an assertion on one fails.
+ *
+ * The confirmation for a tab of a saved group did not say which tab ("This tab will be permanently deleted…"), where
+ * the bookmark, collection and group ones name theirs. It names the tab by its title, or by its URL when the title is
+ * empty or only spaces: the tab row shows the URL under the title, so the URL is what identifies such a tab.
  */
 const replacer = createModuleReplacer();
 let app: AppModules;
@@ -35,6 +39,7 @@ const COLLECTION_NAME = "Reading list";
 const BOOKMARK_TITLE = "Example page";
 const GROUP_NAME = "Research";
 const TAB_TITLE = "Tab one";
+const TAB_URL = "https://example.com/tab-1";
 
 beforeAll(async () => {
   setupDom();
@@ -82,8 +87,8 @@ function makeTrashedGroup(): SavedGroup {
   return { id: "research", name: GROUP_NAME, color: "blue", isCompact: false, createdAt: "2026-01-01T00:00:00.000Z", seq: 0, deletedAt: 100, workspaceId: HOME };
 }
 
-function makeGroupTab(): GroupTab {
-  return { id: "tab-1", groupId: "research", title: TAB_TITLE, url: "https://example.com/tab-1", favicon: "", position: 0 };
+function makeGroupTab(overrides: Partial<GroupTab> = {}): GroupTab {
+  return { id: "tab-1", groupId: "research", title: TAB_TITLE, url: TAB_URL, favicon: "", position: 0, ...overrides };
 }
 
 /** The last menu button under root, in document order. */
@@ -96,6 +101,13 @@ function lastMenuButton(root: ParentNode): Element {
   return last;
 }
 
+/** The menu button of the last tab row of the saved group on the page. */
+function lastTabMenuButton(page: HTMLElement): Element {
+  // The group card opens on a click, and its tab rows follow the group's own menu button.
+  click(getByText(GROUP_NAME));
+  return lastMenuButton(page);
+}
+
 interface Confirmation {
   /** What is deleted, for the test names. */
   target: string;
@@ -104,6 +116,27 @@ interface Confirmation {
   /** The menu button of the card that holds the item. */
   menuButton: (page: HTMLElement) => Element;
   copy: Record<Locale, Copy>;
+}
+
+/** The confirmation for deleting this one tab of a saved group, which names the tab by `name`. */
+function tabConfirmation(target: string, tab: GroupTab, name: string): Confirmation {
+  return {
+    target,
+    stage: () => {
+      useGroupsStore.setState({ groups: [makeTrashedGroup()], groupTabs: [tab] });
+    },
+    menuButton: lastTabMenuButton,
+    copy: {
+      en: {
+        title: "Delete tab permanently?",
+        description: `“${name}” will be permanently deleted and cannot be recovered.`,
+      },
+      zh_CN: {
+        title: "确定永久删除标签页？",
+        description: `“${name}”将被永久删除且无法恢复。`,
+      },
+    },
+  };
 }
 
 const CONFIRMATIONS: readonly Confirmation[] = [
@@ -141,27 +174,9 @@ const CONFIRMATIONS: readonly Confirmation[] = [
       },
     },
   },
-  {
-    target: "a tab of a saved group",
-    stage: () => {
-      useGroupsStore.setState({ groups: [makeTrashedGroup()], groupTabs: [makeGroupTab()] });
-    },
-    menuButton: (page) => {
-      // The group card opens on a click, and its tab rows follow the group's own menu button.
-      click(getByText(GROUP_NAME));
-      return lastMenuButton(page);
-    },
-    copy: {
-      en: {
-        title: "Delete tab permanently?",
-        description: "This tab will be permanently deleted and cannot be recovered.",
-      },
-      zh_CN: {
-        title: "确定永久删除标签页？",
-        description: "此标签页将被永久删除且无法恢复。",
-      },
-    },
-  },
+  tabConfirmation("a tab of a saved group", makeGroupTab(), TAB_TITLE),
+  tabConfirmation("a tab of a saved group with an empty title", makeGroupTab({ title: "" }), TAB_URL),
+  tabConfirmation("a tab of a saved group with a title of only spaces", makeGroupTab({ title: "   " }), TAB_URL),
   {
     target: "a bookmark",
     stage: () => {
@@ -183,17 +198,21 @@ const CONFIRMATIONS: readonly Confirmation[] = [
 
 const DELETE_PERMANENTLY: Record<Locale, string> = { en: "Delete Permanently", zh_CN: "永久删除" };
 
-/** Chooses the permanent delete item of the card's menu and reads the title and the description of the dialog that opens. */
-async function confirmationCopy(locale: Locale, confirmation: Confirmation): Promise<Copy> {
-  confirmation.stage();
-  // Found before the act below: a nested act flushes its renders only when the outer one ends, so a card opened
-  // while finding its button would still be closed.
-  const menuButton = confirmation.menuButton(mount(locale));
+/** Opens the menu of the button and chooses its permanent delete item, which opens the confirmation. */
+async function chooseDeletePermanently(locale: Locale, menuButton: Element): Promise<void> {
   // The menu positions itself in a microtask, which has to settle inside act.
   await act(async () => {
     openDropdown(menuButton);
   });
   click(getByText(DELETE_PERMANENTLY[locale]));
+}
+
+/** Chooses the permanent delete item of the card's menu and reads the title and the description of the dialog that opens. */
+async function confirmationCopy(locale: Locale, confirmation: Confirmation): Promise<Copy> {
+  confirmation.stage();
+  // Found before the act in chooseDeletePermanently: a nested act flushes its renders only when the outer one ends,
+  // so a card opened while finding its button would still be closed.
+  await chooseDeletePermanently(locale, confirmation.menuButton(mount(locale)));
   // The dialog is portaled out of the page.
   return {
     title: getBySelector('[role="dialog"] h2').textContent ?? "",
@@ -213,6 +232,23 @@ for (const locale of LOCALES) {
     }
   });
 }
+
+describe("TrashContent confirming the permanent delete of a tab", () => {
+  test("en: deletes the chosen tab and leaves the others of its group", async () => {
+    const kept = makeGroupTab();
+    const chosen = makeGroupTab({ id: "tab-2", title: "Tab two", url: "https://example.com/tab-2", position: 1 });
+    useGroupsStore.setState({ groups: [makeTrashedGroup()], groupTabs: [kept, chosen] });
+    // The chosen tab is the last row of the card, so its menu button is the last on the page.
+    await chooseDeletePermanently("en", lastTabMenuButton(mount("en")));
+    const confirmButton = getByText("Delete", getBySelector('[role="dialog"]'));
+    // handleConfirm is async, so its state updates have to settle inside act.
+    await act(async () => {
+      click(confirmButton);
+    });
+    await wait(0);
+    expect(useGroupsStore.getState().groupTabs.map((tab) => tab.id)).toEqual([kept.id]);
+  });
+});
 
 const EMPTY_STATE: Record<Locale, Copy> = {
   en: {
@@ -255,6 +291,7 @@ const MESSAGE_FILES: Record<Locale, Record<string, MessageEntry>> = { en, zh_CN:
 const NAME_MESSAGES = [
   "trashContent_groupDeleteConfirmDesc",
   "trashContent_collectionDeleteConfirmDesc",
+  "trashContent_tabDeleteConfirmDesc",
   "trashContent_bookmarkDeleteConfirmDesc",
 ];
 
