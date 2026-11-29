@@ -91,6 +91,7 @@ function orderingDependencies(overrides = {}) {
 }
 
 const { ApiError } = await import("../lib/api.ts");
+const { SyncTagOrderingError } = await import("../lib/sync-recovery.ts");
 const {
   SyncEngine,
   SyncRejectedError,
@@ -1495,7 +1496,7 @@ describe("SyncEngine ordering", () => {
         };
       },
       async () => null,
-      (status, errorMessage) => statuses.push({ status, errorMessage }),
+      (status, error) => statuses.push({ status, error }),
       async () => false,
       orderingDependencies(),
     );
@@ -1503,14 +1504,20 @@ describe("SyncEngine ordering", () => {
     engine.start();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(engine.currentStatus).toBe("error");
-    expect(engine.currentErrorMessage).toBe("Local data needs attention");
+    // The app has translated the conflict already, so the status carries it as text to show as it is.
+    expect(engine.currentError).toEqual({ kind: "text", text: "Local data needs attention" });
+    expect(statuses.find(({ status }) => status === "error")).toEqual({
+      status: "error",
+      error: { kind: "text", text: "Local data needs attention" },
+    });
     if (!sseSequenceHandler) {
       throw new Error("SSE sequence handler was not registered");
     }
     sseSequenceHandler(2);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(engine.currentStatus).toBe("idle");
-    expect(statuses.at(-1)).toEqual({ status: "idle", errorMessage: undefined });
+    expect(engine.currentError).toBeNull();
+    expect(statuses.at(-1)).toEqual({ status: "idle", error: undefined });
     engine.destroy();
   });
 
@@ -1521,7 +1528,7 @@ describe("SyncEngine ordering", () => {
       () => 0,
       async () => null,
       async () => null,
-      (status, errorMessage) => statuses.push({ status, errorMessage }),
+      (status, error) => statuses.push({ status, error }),
       async () => {
         throw new Error("diagnosis failed access_token=secret-token");
       },
@@ -1542,12 +1549,152 @@ describe("SyncEngine ordering", () => {
 
     expect(handled).toBe(false);
     expect(engine.currentStatus).toBe("error");
-    expect(engine.currentErrorMessage).toBe("diagnosis failed access_token=[redacted]");
+    expect(engine.currentError).toEqual({
+      kind: "text",
+      text: "diagnosis failed access_token=[redacted]",
+    });
     expect(statuses.at(-1)).toEqual({
       status: "error",
-      errorMessage: "diagnosis failed access_token=[redacted]",
+      error: { kind: "text", text: "diagnosis failed access_token=[redacted]" },
     });
     engine.destroy();
+  });
+
+  /**
+   * The status reports why sync stopped as a SyncError: a failure the app can name in the interface language (a code),
+   * or text to show as it is. The English that used to stand for the codes ("Pull failed", "Sync recovery failed", the
+   * API client's "Network request failed. ...") is translated where the status is shown, not here.
+   */
+  describe("the error the status reports", () => {
+    const NETWORK_FAILED_TEXT = "Network request failed. Check your server URL and network connection.";
+    const networkFailed = () => new ApiError(NETWORK_FAILED_TEXT, 0, undefined, undefined, "network_failed");
+
+    function createEngine(onLegacyPushFailure = async () => false) {
+      const statuses = [];
+      const engine = new SyncEngine(
+        () => ({ baseUrl: "http://localhost:8080", accessToken: "token" }),
+        () => 0,
+        async () => null,
+        async () => null,
+        (status, error) => statuses.push({ status, error }),
+        onLegacyPushFailure,
+        orderingDependencies(),
+      );
+      return { engine, statuses };
+    }
+
+    /** The error status that a pull throwing the value ends in. */
+    async function pullFailsWith(thrown) {
+      syncPullImpl = async () => {
+        throw thrown;
+      };
+      const { engine, statuses } = createEngine();
+      await engine.forceSync();
+      const reported = { status: engine.currentStatus, error: engine.currentError, last: statuses.at(-1) };
+      engine.destroy();
+      return reported;
+    }
+
+    /** The error status that the queue giving up on a push ends in, once the legacy recovery handler has run. */
+    async function queueFails(failure, onLegacyPushFailure) {
+      const { engine, statuses } = createEngine(onLegacyPushFailure);
+      if (!queueFailureHandler) {
+        throw new Error("queue failure handler was not registered");
+      }
+      await queueFailureHandler({
+        payload: emptyPayload(),
+        confirmedPayload: emptyPayload(),
+        retryable: true,
+        ...failure,
+      });
+      const reported = { status: engine.currentStatus, error: engine.currentError, last: statuses.at(-1) };
+      engine.destroy();
+      return reported;
+    }
+
+    test("a pull that throws something that is not an Error is pull_failed", async () => {
+      const reported = await pullFailsWith("the request was dropped");
+      expect(reported).toEqual({
+        status: "error",
+        error: { kind: "sync", code: "pull_failed" },
+        last: { status: "error", error: { kind: "sync", code: "pull_failed" } },
+      });
+    });
+
+    test("a pull that fails with the API client's own error reports its code, not its English sentence", async () => {
+      const reported = await pullFailsWith(networkFailed());
+      expect(reported).toEqual({
+        status: "error",
+        error: { kind: "api", code: "network_failed" },
+        last: { status: "error", error: { kind: "api", code: "network_failed" } },
+      });
+    });
+
+    test("a pull that fails with the server's error reports its text, as it was sent", async () => {
+      // Longer than the 100 characters the push failures keep: the pull never shortened its text.
+      const text = `the database is unavailable ${"x".repeat(120)}`;
+      const reported = await pullFailsWith(new ApiError(text, 500));
+      expect(reported).toEqual({
+        status: "error",
+        error: { kind: "text", text },
+        last: { status: "error", error: { kind: "text", text } },
+      });
+    });
+
+    test("a pull that fails with any other Error reports its message as text", async () => {
+      const reported = await pullFailsWith(new Error("the response was not JSON"));
+      expect(reported.error).toEqual({ kind: "text", text: "the response was not JSON" });
+    });
+
+    test("a pull that fails with a TypeError is still offline, without an error", async () => {
+      const reported = await pullFailsWith(new TypeError("Failed to fetch"));
+      expect(reported).toEqual({
+        status: "offline",
+        error: null,
+        last: { status: "offline", error: undefined },
+      });
+    });
+
+    test("a legacy recovery that throws something that is not an Error is sync_recovery_failed", async () => {
+      const reported = await queueFails({ error: new Error("push failed"), status: 500 }, async () => {
+        throw "the diagnosis was dropped";
+      });
+      expect(reported).toEqual({
+        status: "error",
+        error: { kind: "sync", code: "sync_recovery_failed" },
+        last: { status: "error", error: { kind: "sync", code: "sync_recovery_failed" } },
+      });
+    });
+
+    test("a legacy recovery that fails with the API client's own error reports its code", async () => {
+      const reported = await queueFails({ error: new Error("push failed"), status: 500 }, async () => {
+        throw networkFailed();
+      });
+      expect(reported.error).toEqual({ kind: "api", code: "network_failed" });
+    });
+
+    test("a push the queue gives up on with the API client's own error reports its code", async () => {
+      const reported = await queueFails({ error: networkFailed(), status: 0 });
+      expect(reported).toEqual({
+        status: "error",
+        error: { kind: "api", code: "network_failed" },
+        last: { status: "error", error: { kind: "api", code: "network_failed" } },
+      });
+    });
+
+    test("a push whose tag changes cannot be split reports the key of its own message as text, which the app translates", async () => {
+      const reported = await queueFails({ error: new SyncTagOrderingError(), status: 0 });
+      expect(reported.error).toEqual({ kind: "text", text: "sync_tagOrderingPending" });
+    });
+
+    test("a push the queue gives up on with the server's error reports its text with tokens redacted", async () => {
+      const reported = await queueFails({
+        error: new ApiError("push failed access_token=secret-token", 400),
+        status: 400,
+        retryable: false,
+      });
+      expect(reported.error).toEqual({ kind: "text", text: "push failed access_token=[redacted]" });
+    });
   });
 
   test("does not emit a status after destruction when a legacy diagnosis resolves false", async () => {
@@ -1559,7 +1706,7 @@ describe("SyncEngine ordering", () => {
       () => 0,
       async () => null,
       async () => null,
-      (status, errorMessage) => statuses.push({ status, errorMessage }),
+      (status, error) => statuses.push({ status, error }),
       async () => {
         diagnosisStarted = true;
         return diagnosis.promise;
@@ -1596,7 +1743,7 @@ describe("SyncEngine ordering", () => {
       () => 0,
       async () => null,
       async () => null,
-      (status, errorMessage) => statuses.push({ status, errorMessage }),
+      (status, error) => statuses.push({ status, error }),
       async () => {
         diagnosisStarted = true;
         return diagnosis.promise;

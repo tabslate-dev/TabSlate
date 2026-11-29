@@ -10,7 +10,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useAuthStore } from "@/store/auth-store";
 import { resolveDisplayLocale } from "@/store/i18n-store";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, apiErrorMessage } from "@/lib/api";
 import { isSecureServerUrl } from "@/lib/server-url";
 import { requestAccountDataConsent } from "@/lib/browser/data-collection";
 import { Procaptcha } from "@/components/procaptcha";
@@ -177,7 +177,7 @@ export function LoginForm({
                 switchMode("reset-password");
               } catch (err) {
                 if (err instanceof ApiError) {
-                  setError(err.message);
+                  setError(apiErrorMessage(err, t));
                   if (err.captchaRequired) {
                     setForgotCaptchaRequired(true);
                     setForgotCaptchaToken("");
@@ -266,7 +266,7 @@ export function LoginForm({
                 await resetPassword(pendingEmail, resetCode, newPassword);
                 switchMode("login");
               } catch (err) {
-                setError(err instanceof ApiError ? err.message : t("auth_somethingWentWrong"));
+                setError(err instanceof ApiError ? apiErrorMessage(err, t) : t("auth_somethingWentWrong"));
                 setResetCode("");
               } finally {
                 setLoading(false);
@@ -405,7 +405,7 @@ export function LoginForm({
               }
             } catch (err) {
               if (err instanceof ApiError) {
-                setError(err.message);
+                setError(apiErrorMessage(err, t));
                 if (mode === "login" && err.captchaRequired) {
                   setLoginCaptchaRequired(true);
                 } else if (mode === "register" && PROSOPO_SITE_KEY) {

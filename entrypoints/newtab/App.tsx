@@ -25,7 +25,7 @@ import { useTranslation } from "@/hooks/use-translation";
 import { useAccountDataConsent } from "@/hooks/use-account-data-consent";
 import type { AddBookmarkResponse, ExtensionMessage } from "@/lib/messages";
 import { analytics } from "@/lib/analytics";
-import { type SyncStatus, initSyncEngine, syncEngine, releaseSyncEngine } from "@/lib/sync-engine";
+import { type SyncStatus, initSyncEngine, syncEngine, releaseSyncEngine, syncErrorMessage as syncErrorText } from "@/lib/sync-engine";
 import { createSyncEngine } from "@/lib/sync-engine-runtime";
 import { registerSyncLifecycle, unregisterSyncLifecycle } from "@/lib/sync-lifecycle";
 import { api, type SyncPullResponse } from "@/lib/api";
@@ -550,11 +550,16 @@ function SyncProvider({
         const persistentErrorKey = await getPersistentSyncErrorKey();
         return persistentErrorKey ? tRef.current(persistentErrorKey) : null;
       },
-      (status, errorMessage) => {
+      (status, error) => {
         setSyncStatus(status);
-        setSyncErrorMessage(status === "error"
-          ? (errorMessage === "sync_tagOrderingPending" ? tRef.current("sync_tagOrderingPending") : errorMessage ?? null)
-          : null);
+        if (status !== "error" || !error) {
+          setSyncErrorMessage(null);
+          return;
+        }
+        // SyncTagOrderingError carries the key of its own message as its text.
+        setSyncErrorMessage(error.kind === "text" && error.text === "sync_tagOrderingPending"
+          ? tRef.current("sync_tagOrderingPending")
+          : syncErrorText(error, tRef.current));
       },
       async (failure) => {
         if (failure.status !== 500) {

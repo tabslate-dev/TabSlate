@@ -4,7 +4,7 @@ import { ImportDialog } from "@/components/dashboard/import-dialog";
 import { usePlanStore } from "@/store/plan-store";
 import { useAuthStore } from "@/store/auth-store";
 import { resolveDisplayLocale } from "@/store/i18n-store";
-import { ApiError } from "@/lib/api";
+import { ApiError, apiErrorMessage } from "@/lib/api";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Bookmark, Layers, Tag, Folder, ShieldCheck, Loader2, Sparkles } from "lucide-react";
@@ -110,6 +110,8 @@ function DeleteAccountDialog({
         setError(t("settings_accountDeletionPasswordError"));
       } else if (err instanceof ApiError && err.status === 409) {
         setError(t("settings_accountDeletionAlreadyScheduled"));
+      } else if (err instanceof ApiError) {
+        setError(apiErrorMessage(err, t));
       } else {
         setError(err instanceof Error ? err.message : t("popup_somethingWentWrong"));
       }

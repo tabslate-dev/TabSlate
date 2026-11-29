@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/input-otp";
 import { Procaptcha } from "@/components/procaptcha";
 import { useAuthStore } from "@/store/auth-store";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, apiErrorMessage } from "@/lib/api";
 import { requestAccountDataConsent } from "@/lib/browser/data-collection";
 import { useTranslation } from "@/hooks/use-translation";
 
@@ -102,7 +102,7 @@ export function VerifyEmailScreen({
       }
       await verifyEmailOTP(email, value);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t("auth_somethingWentWrong"));
+      setError(err instanceof ApiError ? apiErrorMessage(err, t) : t("auth_somethingWentWrong"));
       setCode("");
     } finally {
       setLoading(false);
@@ -137,10 +137,10 @@ export function VerifyEmailScreen({
           setCaptchaRequired(true);
           setCaptchaDialogOpen(true);
         } else if (err.status === 429) {
-          setError(err.message);
+          setError(apiErrorMessage(err, t));
           setRetryAfter(err.retryAfter ?? 60);
         } else {
-          setError(err.message);
+          setError(apiErrorMessage(err, t));
         }
       }
     } finally {

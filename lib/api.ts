@@ -294,6 +294,14 @@ function normalizeSyncPullResponse(response: SyncPullResponseWire): SyncPullResp
   };
 }
 
+/** Why a request failed before the server answered. The UI names each one in its own language; what the server says is shown as it is. */
+export type ApiErrorCode =
+  | "account_data_consent_required"
+  | "server_url_missing"
+  | "server_url_insecure"
+  | "network_failed"
+  | "network_failed_firefox";
+
 // ApiError carries the HTTP status code so callers can branch on 401, 409, etc.
 export class ApiError extends Error {
   /** Whether the server is requesting a captcha (login failure threshold). */
@@ -306,12 +314,36 @@ export class ApiError extends Error {
     public readonly status: number,
     captchaRequired?: boolean,
     retryAfter?: number,
+    /** Set on the failures the client detects itself; an error built from a server answer has none. */
+    public readonly code?: ApiErrorCode,
   ) {
     super(message);
     this.name = "ApiError";
     this.captchaRequired = captchaRequired;
     this.retryAfter = retryAfter;
   }
+}
+
+/** A failure the client detects itself, before any server answer. Its English text stays the message, for logs and analytics. */
+function clientError(code: ApiErrorCode, message: string): ApiError {
+  return new ApiError(message, 0, undefined, undefined, code);
+}
+
+/** The message that names each failure the client detects itself. A new code cannot be added without one. */
+export const API_ERROR_MESSAGE_KEYS: Record<ApiErrorCode, string> = {
+  account_data_consent_required: "apiError_accountDataConsentRequired",
+  server_url_missing: "apiError_serverUrlMissing",
+  server_url_insecure: "apiError_serverUrlInsecure",
+  network_failed: "apiError_networkFailed",
+  network_failed_firefox: "apiError_networkFailedFirefox",
+};
+
+/** What to show for a failed request: the failure the client detected, in the interface language, or else what the server said, as it is. */
+export function apiErrorMessage(error: ApiError, t: (key: string) => string): string {
+  if (error.code === undefined) {
+    return error.message;
+  }
+  return t(API_ERROR_MESSAGE_KEYS[error.code]);
 }
 
 /**
@@ -325,9 +357,9 @@ async function ensureAccountDataConsent(): Promise<void> {
   if (await hasAccountDataConsent()) {
     return;
   }
-  throw new ApiError(
+  throw clientError(
+    "account_data_consent_required",
     "Firefox hasn't allowed TabSlate to send account data to the sync server yet.",
-    0,
   );
 }
 
@@ -337,15 +369,15 @@ async function request<T>(
   options: RequestInit,
 ): Promise<T> {
   if (!baseUrl) {
-    throw new ApiError(
+    throw clientError(
+      "server_url_missing",
       "Server URL is not configured. Open Advanced settings and enter your server URL.",
-      0,
     );
   }
   if (!isSecureServerUrl(baseUrl)) {
-    throw new ApiError(
+    throw clientError(
+      "server_url_insecure",
       "Server URL must use https://, or http:// for localhost/127.0.0.1 only.",
-      0,
     );
   }
   await ensureAccountDataConsent();
@@ -360,10 +392,16 @@ async function request<T>(
       },
     });
   } catch (err) {
-    const message = isFirefoxBuild()
-      ? "Network request failed. If you are using Firefox, ensure the server allows requests from Firefox extension origins (moz-extension://...)."
-      : "Network request failed. Check your server URL and network connection.";
-    throw new ApiError(message, 0, undefined, undefined);
+    if (isFirefoxBuild()) {
+      throw clientError(
+        "network_failed_firefox",
+        "Network request failed. If you are using Firefox, ensure the server allows requests from Firefox extension origins (moz-extension://...).",
+      );
+    }
+    throw clientError(
+      "network_failed",
+      "Network request failed. Check your server URL and network connection.",
+    );
   }
 
   if (!res.ok) {
@@ -593,7 +631,10 @@ export async function searchBookmarks(
   query: string,
 ): Promise<SearchResponse> {
   if (!isSecureServerUrl(serverUrl)) {
-    throw new ApiError("Server URL must use https://, or http:// for localhost/127.0.0.1 only.", 0);
+    throw clientError(
+      "server_url_insecure",
+      "Server URL must use https://, or http:// for localhost/127.0.0.1 only.",
+    );
   }
   await ensureAccountDataConsent();
   const res = await fetch(

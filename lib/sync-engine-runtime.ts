@@ -7,6 +7,7 @@ import {
   type OnLegacyPushFailure,
   type OnPullSuccess,
   type OnPushSuccess,
+  type SyncError,
   type SyncStatus,
   type WorkspaceLifecycleSyncGate,
 } from "@/lib/sync-engine";
@@ -14,7 +15,7 @@ import {
 type Credentials = { baseUrl: string; accessToken: string };
 type GetCredentials = () => Credentials | null;
 type GetLocalSeq = () => number;
-type OnStatusChange = (status: SyncStatus, errorMessage?: string) => void;
+type OnStatusChange = (status: SyncStatus, error?: SyncError) => void;
 
 export function createSyncEngine(
   getCredentials: GetCredentials,

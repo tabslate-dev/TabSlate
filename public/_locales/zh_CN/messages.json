@@ -317,6 +317,21 @@
   "auth_serverUrlInsecure": {
     "message": "必须使用 https://，或仅限 localhost/127.0.0.1 使用 http://。"
   },
+  "apiError_accountDataConsentRequired": {
+    "message": "Firefox 尚未允许 TabSlate 向同步服务器发送账户数据。"
+  },
+  "apiError_serverUrlMissing": {
+    "message": "尚未配置服务器地址。请打开“高级选项”并输入服务器地址。"
+  },
+  "apiError_serverUrlInsecure": {
+    "message": "服务器地址必须使用 https://，或仅限 localhost/127.0.0.1 使用 http://。"
+  },
+  "apiError_networkFailed": {
+    "message": "网络请求失败。请检查服务器地址和网络连接。"
+  },
+  "apiError_networkFailedFirefox": {
+    "message": "网络请求失败。如果您使用的是 Firefox，请确认服务器允许来自 Firefox 扩展来源（moz-extension://...）的请求。"
+  },
   "auth_password": {
     "message": "密码"
   },
@@ -448,6 +463,12 @@
   },
   "sync_offline": {
     "message": "离线"
+  },
+  "sync_recoveryFailed": {
+    "message": "同步恢复失败"
+  },
+  "sync_pullFailed": {
+    "message": "获取服务器更改失败"
   },
   "sync_statusLabel": {
     "message": "同步状态：$1",

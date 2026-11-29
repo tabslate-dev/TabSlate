@@ -317,6 +317,21 @@
   "auth_serverUrlInsecure": {
     "message": "Must use https://, or http:// for localhost/127.0.0.1 only."
   },
+  "apiError_accountDataConsentRequired": {
+    "message": "Firefox hasn't allowed TabSlate to send account data to the sync server yet."
+  },
+  "apiError_serverUrlMissing": {
+    "message": "Server URL is not configured. Open Advanced settings and enter your server URL."
+  },
+  "apiError_serverUrlInsecure": {
+    "message": "Server URL must use https://, or http:// for localhost/127.0.0.1 only."
+  },
+  "apiError_networkFailed": {
+    "message": "Network request failed. Check your server URL and network connection."
+  },
+  "apiError_networkFailedFirefox": {
+    "message": "Network request failed. If you are using Firefox, ensure the server allows requests from Firefox extension origins (moz-extension://...)."
+  },
   "auth_password": {
     "message": "Password"
   },
@@ -448,6 +463,12 @@
   },
   "sync_offline": {
     "message": "Offline"
+  },
+  "sync_recoveryFailed": {
+    "message": "Sync recovery failed"
+  },
+  "sync_pullFailed": {
+    "message": "Pull failed"
   },
   "sync_statusLabel": {
     "message": "Sync status: $1",

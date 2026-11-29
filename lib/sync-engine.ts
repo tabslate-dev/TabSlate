@@ -5,8 +5,8 @@ import {
   SyncPushResponse,
   SyncPushPayload,
 } from "@/lib/api";
-import type { SyncPushEntities, SyncRejected, TagHierarchyRecord } from "@/lib/api";
-import { isKnownSyncRejectionReason } from "@/lib/api";
+import type { ApiErrorCode, SyncPushEntities, SyncRejected, TagHierarchyRecord } from "@/lib/api";
+import { API_ERROR_MESSAGE_KEYS, isKnownSyncRejectionReason } from "@/lib/api";
 import { analytics } from "@/lib/analytics";
 import type {
   SyncConflictPolicy,
@@ -31,6 +31,52 @@ import type { WorkspacePurgeResult } from "@/lib/sync-lifecycle";
 
 export type SyncStatus = "idle" | "syncing" | "error" | "offline";
 export type { SyncConflictPolicy } from "@/lib/sync-queue";
+
+/** The sync failures the engine names itself. */
+export type SyncErrorCode = "sync_recovery_failed" | "pull_failed";
+
+/** A failure the engine names itself. */
+interface SyncCodedError {
+  kind: "sync";
+  code: SyncErrorCode;
+}
+
+/** A failure the API client detected before the server answered. */
+interface SyncApiCodedError {
+  kind: "api";
+  code: ApiErrorCode;
+}
+
+/**
+ * Text to show as it is, in whatever language it comes: what the server said, the message of any other Error
+ * the engine passes on (for example "not authenticated" or a JSON parse error), or the persistent conflict
+ * message, which the app has already translated.
+ */
+interface SyncTextError {
+  kind: "text";
+  text: string;
+}
+
+/** Why sync stopped, as the sync status reports it: a failure the app names in the interface language, or text shown as it is. */
+export type SyncError = SyncCodedError | SyncApiCodedError | SyncTextError;
+
+/** The message that names each failure the engine names itself. A new code cannot be added without one. */
+export const SYNC_ERROR_MESSAGE_KEYS: Record<SyncErrorCode, string> = {
+  sync_recovery_failed: "sync_recoveryFailed",
+  pull_failed: "sync_pullFailed",
+};
+
+/** What to show for why sync stopped: a named failure in the interface language, text as it is. */
+export function syncErrorMessage(error: SyncError, t: (key: string) => string): string {
+  switch (error.kind) {
+    case "sync":
+      return t(SYNC_ERROR_MESSAGE_KEYS[error.code]);
+    case "api":
+      return t(API_ERROR_MESSAGE_KEYS[error.code]);
+    case "text":
+      return error.text;
+  }
+}
 
 type Credentials = { baseUrl: string; accessToken: string };
 type GetCredentials = () => Credentials | null;
@@ -67,7 +113,7 @@ export type OnPushSuccess = (
   attemptedPayload: SyncPushPayload,
 ) => Promise<string | null>;
 export type OnLegacyPushFailure = (failure: SyncPushFailure) => Promise<boolean>;
-type OnStatusChange = (status: SyncStatus, errorMessage?: string) => void;
+type OnStatusChange = (status: SyncStatus, error?: SyncError) => void;
 
 interface PendingForcedPushResolution {
   response: SyncPushResponse | null;
@@ -151,6 +197,44 @@ function sanitizeSyncErrorMessage(errorMessage?: string): string {
     .slice(0, 100);
 }
 
+/** How sync reports an Error: a failure the API client named, or else the message, to show as it is. */
+function syncErrorFromError(
+  error: Error,
+  formatText: (message: string) => string = (message) => message,
+): SyncError {
+  if (error instanceof ApiError && error.code !== undefined) {
+    return { kind: "api", code: error.code };
+  }
+  return { kind: "text", text: formatText(error.message) };
+}
+
+/** Whether two errors name the same failure. Each report makes its own object, so identity says nothing. */
+function isSameSyncError(a: SyncError | null, b: SyncError | null): boolean {
+  if (a === null || b === null) {
+    return a === b;
+  }
+  switch (a.kind) {
+    case "sync":
+      return b.kind === "sync" && a.code === b.code;
+    case "api":
+      return b.kind === "api" && a.code === b.code;
+    case "text":
+      return b.kind === "text" && a.text === b.text;
+  }
+}
+
+/**
+ * What the sync_error event reports: the text for text, the code for a failure the app names. A code is the
+ * same in every interface language; text is sent as it is, so the persistent conflict message, which the app
+ * has already translated, goes out in the interface language.
+ */
+function syncErrorAnalyticsMessage(error: SyncError | null): string | undefined {
+  if (error === null) {
+    return undefined;
+  }
+  return error.kind === "text" ? error.text : error.code;
+}
+
 function mergeSyncPayloads(
   current: SyncPushPayload,
   incoming: SyncPushPayload,
@@ -226,7 +310,7 @@ export class SyncEngine {
   private readonly clearWorkspaceAggregate: (workspaceId: string) => Promise<void>;
   private periodicTimer: ReturnType<typeof setInterval> | null = null;
   private status: SyncStatus = "idle";
-  private lastErrorMessage: string | null = null;
+  private lastError: SyncError | null = null;
   private persistentConflictMessage: string | null = null;
   private resolutionChain: Promise<void> = Promise.resolve();
   private pullRequested = false;
@@ -311,12 +395,16 @@ export class SyncEngine {
           if (this.destroyed) {
             return false;
           }
-          const message = error instanceof Error ? error.message : "Sync recovery failed";
-          this.setStatus("error", sanitizeSyncErrorMessage(message));
+          this.setStatus(
+            "error",
+            error instanceof Error
+              ? syncErrorFromError(error, sanitizeSyncErrorMessage)
+              : { kind: "sync", code: "sync_recovery_failed" },
+          );
           return false;
         }
       }
-      this.setStatus("error", sanitizeSyncErrorMessage(failure.error.message));
+      this.setStatus("error", syncErrorFromError(failure.error, sanitizeSyncErrorMessage));
       return false;
     };
     // Runs before the queue resolves the rejection, so the sweep after its
@@ -634,7 +722,10 @@ export class SyncEngine {
         this.setStatus("offline");
         this.ensurePeriodicPull(); // keep retrying while offline
       } else {
-        this.setStatus("error", err instanceof Error ? err.message : "Pull failed");
+        this.setStatus(
+          "error",
+          err instanceof Error ? syncErrorFromError(err) : { kind: "sync", code: "pull_failed" },
+        );
       }
     }
   }
@@ -915,29 +1006,29 @@ export class SyncEngine {
     }
   }
 
-  private setStatus(s: SyncStatus, errorMessage?: string) {
-    const nextErrorMessage = s === "error" ? (errorMessage ?? null) : null;
+  private setStatus(s: SyncStatus, error?: SyncError) {
+    const nextError = s === "error" ? (error ?? null) : null;
     const shouldTrackError =
       s === "error" &&
-      (this.status !== s || this.lastErrorMessage !== nextErrorMessage);
+      (this.status !== s || !isSameSyncError(this.lastError, nextError));
 
-    this.lastErrorMessage = nextErrorMessage;
+    this.lastError = nextError;
     if (this.status !== s) {
       this.status = s;
-      this.onStatusChange(s, this.lastErrorMessage ?? undefined);
-    } else if (s === "error" && errorMessage !== undefined) {
-      this.onStatusChange(s, errorMessage);
+      this.onStatusChange(s, this.lastError ?? undefined);
+    } else if (s === "error" && error !== undefined) {
+      this.onStatusChange(s, error);
     }
 
     if (shouldTrackError) {
       analytics.track("sync_error", {
-        message: sanitizeSyncErrorMessage(errorMessage),
+        message: sanitizeSyncErrorMessage(syncErrorAnalyticsMessage(nextError)),
       });
     }
   }
 
   get currentStatus(): SyncStatus { return this.status; }
-  get currentErrorMessage(): string | null { return this.lastErrorMessage; }
+  get currentError(): SyncError | null { return this.lastError; }
 
   destroy() {
     void this.retire();
@@ -968,7 +1059,7 @@ export class SyncEngine {
 
   private setQueueStatus(preferredStatus?: "syncing") {
     if (this.persistentConflictMessage !== null) {
-      this.setStatus("error", this.persistentConflictMessage);
+      this.setStatus("error", { kind: "text", text: this.persistentConflictMessage });
       return;
     }
     this.setStatus(preferredStatus ?? (this.queue.isEmpty() ? "idle" : "syncing"));

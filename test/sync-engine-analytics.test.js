@@ -17,10 +17,11 @@ if (runsInIsolatedProcess(import.meta.filename)) {
   let queueErrorHandler = null;
 
   class MockApiError extends Error {
-    constructor(message, status) {
+    constructor(message, status, code) {
       super(message);
       this.name = "ApiError";
       this.status = status;
+      this.code = code;
     }
   }
 
@@ -104,8 +105,8 @@ if (runsInIsolatedProcess(import.meta.filename)) {
         () => 0,
         async () => null,
         async () => null,
-        (status, errorMessage) => {
-          statusCalls.push({ status, errorMessage });
+        (status, error) => {
+          statusCalls.push({ status, error });
         },
         async () => false,
         analyticsDependencies(),
@@ -145,8 +146,8 @@ if (runsInIsolatedProcess(import.meta.filename)) {
         () => 0,
         async () => null,
         async () => null,
-        (status, errorMessage) => {
-          statusCalls.push({ status, errorMessage });
+        (status, error) => {
+          statusCalls.push({ status, error });
         },
         async () => false,
         analyticsDependencies(),
@@ -191,8 +192,8 @@ if (runsInIsolatedProcess(import.meta.filename)) {
           return null;
         },
         async () => null,
-        (status, errorMessage) => {
-          statusCalls.push({ status, errorMessage });
+        (status, error) => {
+          statusCalls.push({ status, error });
         },
         async () => false,
         analyticsDependencies(),
@@ -338,8 +339,8 @@ if (runsInIsolatedProcess(import.meta.filename)) {
         () => 0,
         async () => null,
         async () => null,
-        (status, errorMessage) => {
-          statusCalls.push({ status, errorMessage });
+        (status, error) => {
+          statusCalls.push({ status, error });
         },
         async () => false,
         analyticsDependencies(),
@@ -378,6 +379,72 @@ if (runsInIsolatedProcess(import.meta.filename)) {
       queueErrorHandler(failure);
 
       expect(trackCalls).toHaveLength(1);
+
+      engine.destroy();
+    });
+
+    test("tracks the code of a failure the app names, not the sentence the interface shows for it", async () => {
+      const engine = new SyncEngine(
+        () => ({ baseUrl: "http://localhost:8080", accessToken: "token" }),
+        () => 0,
+        async () => null,
+        async () => null,
+        () => {},
+        async () => false,
+        analyticsDependencies(),
+      );
+
+      syncPullImpl = async () => {
+        throw "the request was dropped";
+      };
+      await engine.forceSync();
+      syncPullImpl = async () => {
+        throw new MockApiError("Network request failed. Check your server URL and network connection.", 0, "network_failed");
+      };
+      await engine.forceSync();
+
+      expect(trackCalls.map(({ name, properties }) => ({ name, message: properties?.message }))).toEqual([
+        { name: "sync_error", message: "pull_failed" },
+        { name: "sync_error", message: "network_failed" },
+      ]);
+
+      engine.destroy();
+    });
+
+    test("does not emit duplicate sync_error events for the same repeated code, however many errors carry it", async () => {
+      const engine = new SyncEngine(
+        () => ({ baseUrl: "http://localhost:8080", accessToken: "token" }),
+        () => 0,
+        async () => null,
+        async () => null,
+        () => {},
+        async () => false,
+        analyticsDependencies(),
+      );
+
+      if (!queueErrorHandler) {
+        throw new Error("queue error handler was not registered");
+      }
+
+      const failureOf = (error) => ({
+        error,
+        payload: { entities: { workspaces: [], collections: [], bookmarks: [], tags: [], groups: [] } },
+        retryable: true,
+        status: 0,
+      });
+      const networkFailed = () =>
+        failureOf(new MockApiError("Network request failed. Check your server URL and network connection.", 0, "network_failed"));
+      await queueErrorHandler(networkFailed());
+      await queueErrorHandler(networkFailed());
+      expect(trackCalls.map(({ properties }) => properties?.message)).toEqual(["network_failed"]);
+
+      await queueErrorHandler(
+        failureOf(new MockApiError("Network request failed. If you are using Firefox, ...", 0, "network_failed_firefox")),
+      );
+      expect(trackCalls.map(({ properties }) => properties?.message)).toEqual([
+        "network_failed",
+        "network_failed_firefox",
+      ]);
 
       engine.destroy();
     });
