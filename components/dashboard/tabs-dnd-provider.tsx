@@ -5,6 +5,7 @@ import {
   useSensor,
   useSensors,
   type Announcements,
+  type AutoScrollOptions,
   type DragEndEvent,
   type DragOverEvent,
   type DragStartEvent,
@@ -70,6 +71,21 @@ interface ActiveDrag {
 }
 
 const OVERLAY_MODIFIERS: Modifiers = [snapPreviewToPointer];
+
+/**
+ * Whether dnd-kit may auto-scroll this container during a drag. It scrolls the
+ * containers around the drop target under the pointer, or around the drag
+ * source when there is none, and compares only the pointer's height with
+ * theirs. The right rail has no drop targets and its tabs cannot be reordered,
+ * so a rail tab dragged over the top bar, the toolbar or the bottom of the
+ * window must not scroll the rail's list.
+ */
+export function canAutoScroll(element: Element): boolean {
+  return element.closest("[data-tabs-rail]") === null;
+}
+
+/** Only `canScroll` is set, so every other auto-scroll default stays; module level keeps the reference stable. */
+const AUTO_SCROLL: AutoScrollOptions = { canScroll: canAutoScroll };
 
 /** Everything the drop policy reads, as it is now. */
 function currentSnapshot(): DropSnapshot {
@@ -230,6 +246,7 @@ export function TabsDndProvider({ children }: { children: React.ReactNode }) {
     <TabsDndCtx.Provider value={contextValue}>
       <DndContext
         sensors={sensors}
+        autoScroll={AUTO_SCROLL}
         collisionDetection={pointerCollision}
         accessibility={{ announcements }}
         onDragStart={handleDragStart}

@@ -1,8 +1,8 @@
 // @ts-expect-error Bun provides this test module at runtime.
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { act, createElement, type ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
-import { useDraggable, useDroppable } from "@dnd-kit/core";
+import { useDraggable, useDroppable, type DndContextProps } from "@dnd-kit/core";
 import type { BookmarkDragData } from "@/lib/drag-data";
 import { contentCollectionDropId, sidebarNavDropId } from "@/lib/drop-ids";
 import { createModuleReplacer, importFresh } from "./helpers/module-replacer";
@@ -18,6 +18,8 @@ let useDragFeedbackStore: typeof import("@/store/drag-feedback-store").useDragFe
 let useActionNoticeStore: typeof import("@/store/action-notice-store").useActionNoticeStore;
 let useSelectionScope: typeof import("@/hooks/use-selection-scope").useSelectionScope;
 let view: RenderResult | null = null;
+/** The props the provider gave the DndContext on its latest render. */
+let dndContextProps: DndContextProps | null = null;
 
 const SHELF = contentCollectionDropId("projects", "row-0");
 const ARCHIVE = sidebarNavDropId("archive");
@@ -125,6 +127,17 @@ beforeAll(async () => {
   ({ useDragFeedbackStore } = await import("@/store/drag-feedback-store"));
   ({ useActionNoticeStore } = await import("@/store/action-notice-store"));
   ({ useSelectionScope } = await import("@/hooks/use-selection-scope"));
+  // The provider renders the real DndContext through a stand-in that records the props it is given.
+  const realCore = await import("@dnd-kit/core");
+  // Bun patches loaded modules in place, so the real component must be taken before the module is replaced.
+  const RealDndContext = realCore.DndContext;
+  await replacer.replace("@dnd-kit/core", {
+    ...realCore,
+    DndContext: (props: DndContextProps) => {
+      dndContextProps = props;
+      return createElement(RealDndContext, props);
+    },
+  });
   dnd = await importFresh<typeof import("@/components/dashboard/tabs-dnd-provider")>("components/dashboard/tabs-dnd-provider.tsx");
 });
 
@@ -277,5 +290,50 @@ describe("TabsDndProvider", () => {
     expect(probe().getAttribute("data-over")).toBe("");
     await release(320, 20);
     expect(useActionNoticeStore.getState().notice).toBeNull();
+  });
+});
+
+describe("auto-scroll", () => {
+  describe("canAutoScroll", () => {
+    let page: HTMLElement;
+
+    beforeEach(() => {
+      page = document.createElement("div");
+      page.innerHTML = [
+        '<aside data-tabs-rail=""><div class="rail-list"><button class="rail-tab"></button></div></aside>',
+        '<main><div class="content"></div></main>',
+        '<nav><div class="sidebar-list"></div></nav>',
+      ].join("");
+      document.body.append(page);
+    });
+
+    afterEach(() => {
+      page.remove();
+    });
+
+    test("the right rail's tab list, and the tabs inside it, are left out", () => {
+      expect(dnd.canAutoScroll(getBySelector(".rail-list", page))).toBe(false);
+      expect(dnd.canAutoScroll(getBySelector(".rail-tab", page))).toBe(false);
+    });
+
+    test("the content area and a sidebar list still auto-scroll", () => {
+      expect(dnd.canAutoScroll(getBySelector(".content", page))).toBe(true);
+      expect(dnd.canAutoScroll(getBySelector(".sidebar-list", page))).toBe(true);
+    });
+  });
+
+  test("the DndContext gets only the rail-excluding option, and the same object on every render", () => {
+    renderBoard();
+    const options = dndContextProps?.autoScroll;
+    expect(typeof options).toBe("object");
+    if (typeof options !== "object") {
+      return;
+    }
+    expect(Object.keys(options)).toEqual(["canScroll"]);
+    expect(options.canScroll).toBe(dnd.canAutoScroll);
+
+    view?.unmount();
+    renderBoard();
+    expect(dndContextProps?.autoScroll).toBe(options);
   });
 });
