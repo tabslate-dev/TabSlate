@@ -3,7 +3,11 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { SearchOverlay } from "@/components/search/search-overlay";
 import { SEARCH_OVERLAY_CLOSE_MESSAGE } from "@/lib/messages";
 import { SEARCH_OVERLAY_HEARTBEAT_MS, getSearchOverlaySession } from "@/lib/search-overlay-session";
+import { syncDocumentLanguage } from "@/store/i18n-store";
 import "@/assets/globals.css";
+
+// Before anything else, so the page language is right whatever the session check below decides.
+syncDocumentLanguage();
 
 // This page is embedded as a full-viewport iframe inside a content script's
 // closed ShadowRoot on arbitrary host pages (see entrypoints/content.ts). It

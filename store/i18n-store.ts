@@ -82,3 +82,18 @@ export const useI18nStore = create<I18nState>()(
     }
   )
 );
+
+/**
+ * Sets the page's lang to the display locale and keeps it current when the in-app language changes. Pages ship
+ * with lang="en", so without this the browser and screen readers would treat Chinese text as English. Returns the
+ * unsubscribe function.
+ */
+export function syncDocumentLanguage(): () => void {
+  document.documentElement.lang = resolveDisplayLocale(useI18nStore.getState().language);
+  return useI18nStore.subscribe((state, previous) => {
+    if (state.language === previous.language) {
+      return;
+    }
+    document.documentElement.lang = resolveDisplayLocale(state.language);
+  });
+}
