@@ -261,7 +261,7 @@ function PopupContent() {
           <span className="font-semibold text-sm">TabSlate</span>
         </div>
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon-sm" onClick={openTabSlate}>
+          <Button variant="ghost" size="icon-sm" aria-label={t("popup_openTabSlate")} onClick={openTabSlate}>
             <ExternalLink className="size-4" />
           </Button>
           <ThemeToggle />

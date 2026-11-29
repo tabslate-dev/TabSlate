@@ -56,6 +56,7 @@ export function GroupDialog({ open, onOpenChange, onSubmit }: GroupDialogProps) 
 
   const allSelected = selectedTabIds.size === openTabs.length;
   // The invisible copy of this label holds the toggle's width, so switching to the full name does not resize it.
+  // The switch is named by it in both states: the text beside the switch changes with its state and is no <label> for it.
   const compactNameLabel = t("groupDialog_showCompactName");
 
   return (
@@ -93,7 +94,7 @@ export function GroupDialog({ open, onOpenChange, onSubmit }: GroupDialogProps) 
                   autoFocus
                 />
                 <div className="flex items-center gap-1.5">
-                  <Switch id="compact-name" checked={isCompact} onCheckedChange={setIsCompact} />
+                  <Switch id="compact-name" aria-label={compactNameLabel} checked={isCompact} onCheckedChange={setIsCompact} />
                   <div className="relative text-xs text-muted-foreground select-none whitespace-nowrap">
                     <span className="invisible" aria-hidden>{compactNameLabel}</span>
                     <span className="absolute top-0 left-0">{isCompact ? compactNameLabel : t("groupDialog_showFullName")}</span>

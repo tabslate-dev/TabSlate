@@ -225,7 +225,7 @@ function TrashedCollectionCard({
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-xs">
+              <Button variant="ghost" size="icon-xs" aria-label={t("collectionMenu_more")}>
                 <MoreHorizontal className="size-4" />
               </Button>
             </DropdownMenuTrigger>
@@ -370,7 +370,7 @@ function TrashedBookmarkCard({
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-xs">
+            <Button variant="ghost" size="icon-xs" aria-label={t("bookmarkCard_moreActions")}>
               <MoreHorizontal className="size-4" />
             </Button>
           </DropdownMenuTrigger>
@@ -516,7 +516,7 @@ export function TrashedGroupCard({
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-xs" disabled={actionsDisabled}>
+              <Button variant="ghost" size="icon-xs" disabled={actionsDisabled} aria-label={t("trashContent_groupActions")}>
                 <MoreHorizontal className="size-4" />
               </Button>
             </DropdownMenuTrigger>
@@ -567,7 +567,7 @@ export function TrashedGroupCard({
                   </Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon-xs" disabled={actionsDisabled}>
+                      <Button variant="ghost" size="icon-xs" disabled={actionsDisabled} aria-label={t("trashContent_tabActions")}>
                         <MoreHorizontal className="size-4" />
                       </Button>
                     </DropdownMenuTrigger>

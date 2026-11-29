@@ -731,6 +731,12 @@
   "searchOverlay_frameTitle": {
     "message": "TabSlate Search"
   },
+  "searchOverlay_clear": {
+    "message": "Clear search"
+  },
+  "searchOverlay_close": {
+    "message": "Close search"
+  },
   "tabsPanel_openTabs": {
     "message": "Open Tabs"
   },
@@ -1484,6 +1490,12 @@
         "content": "$1"
       }
     }
+  },
+  "trashContent_groupActions": {
+    "message": "Saved group actions"
+  },
+  "trashContent_tabActions": {
+    "message": "Tab actions"
   },
   "trashContent_collectionDeleteConfirmTitle": {
     "message": "Delete collection permanently?"

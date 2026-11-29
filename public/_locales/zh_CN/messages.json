@@ -731,6 +731,12 @@
   "searchOverlay_frameTitle": {
     "message": "TabSlate 搜索"
   },
+  "searchOverlay_clear": {
+    "message": "清除搜索"
+  },
+  "searchOverlay_close": {
+    "message": "关闭搜索"
+  },
   "tabsPanel_openTabs": {
     "message": "打开的标签页"
   },
@@ -1484,6 +1490,12 @@
         "content": "$1"
       }
     }
+  },
+  "trashContent_groupActions": {
+    "message": "已保存分组操作"
+  },
+  "trashContent_tabActions": {
+    "message": "标签页操作"
   },
   "trashContent_collectionDeleteConfirmTitle": {
     "message": "确定永久删除收藏集？"

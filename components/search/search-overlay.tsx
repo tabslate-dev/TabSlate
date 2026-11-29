@@ -126,6 +126,7 @@ export function SearchOverlay({ onClose, session }: Props) {
           />
           <button
             type="button"
+            aria-label={query ? t("searchOverlay_clear") : t("searchOverlay_close")}
             onClick={() => { if (query) { setQuery(""); inputRef.current?.focus(); } else { onClose(); } }}
             className="absolute right-3 size-8 flex items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
           >
