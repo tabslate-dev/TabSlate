@@ -33,12 +33,12 @@ content script 不写入 manifest，只有用户授予可选主机权限后才�
 TabSlate/
 ├── entrypoints/
 │   ├── newtab/          # 主应用入口
-│   │   ├── main.tsx     # ReactDOM.createRoot
+│   │   ├── main.tsx     # 先 syncDocumentLanguage()，再 ReactDOM.createRoot
 │   │   └── App.tsx      # 路由、布局、StoreGate → SyncProvider → HashRouter/dashboard；AuthDialog 覆盖在 dashboard 之上
 │   ├── popup/           # 快速保存 popup
 │   │   └── App.tsx      # 独立 React 树，不加载应用 store（仅经 useTranslation 用到 i18n-store）；打开时经 requestPageInfo（可借 activeTab 注入）预取 ogTitle/metaDescription/封面，保存时使用
 │   ├── search-overlay/  # 全局搜索浮层页面（search-overlay.html），由 content.ts 以 iframe 嵌入网页；web_accessible_resources 对 <all_urls> 开放
-│   │   └── main.tsx     # 读取 URL 中的 session，经 VALIDATE_SEARCH_OVERLAY_SESSION 校验通过后才渲染 SearchOverlay，打开期间每 10 秒心跳校验续期；关闭、缺少 session 或校验失败时向宿主页 postMessage(SEARCH_OVERLAY_CLOSE_MESSAGE)
+│   │   └── main.tsx     # 先调用 syncDocumentLanguage()；读取 URL 中的 session，经 VALIDATE_SEARCH_OVERLAY_SESSION 校验通过后才渲染 SearchOverlay，打开期间每 10 秒心跳校验续期；关闭、缺少 session 或校验失败时向宿主页 postMessage(SEARCH_OVERLAY_CLOSE_MESSAGE)
 │   ├── search/          # search popup 页面（search.html）；代码中目前没有入口打开它
 │   │   └── App.tsx      # 渲染 SearchPanel（autoFocus，不传 smartOpen）；监听 AUTH_LOGOUT
 │   ├── background.ts    # Service Worker：tab 事件广播 + 右键菜单 + open-search 快捷键监听 + 动态内容脚本注册（syncContentScriptRegistration）+ 搜索浮层会话校验与消息代理（SearchOverlaySessionStore）
@@ -132,7 +132,7 @@ TabSlate/
 │   ├── groups-store.ts     # 保存的标签组（含 dnd-kit 排序数据）
 │   ├── plan-store.ts       # 套餐配额状态；fetchPlan (GET /api/plan)，5 分钟 TTL；checkQuota(resource, localCount)/showQuotaAlert/incrementUsage/decrementUsage；持久化到 chrome.storage.local (key "tabslate-plan")
 │   ├── settings-store.ts   # 书签视图偏好（viewMode/sortBy）：本机 kv["bookmark-view-prefs"] + 经 /preferences 跨设备同步；本机显示偏好（display、collapsedCollectionIds、tabsRailOpen），不同步
-│   ├── i18n-store.ts       # 界面语言：language（auto / en / zh_CN）与热加载的语言包，persist 到页面 localStorage（key tabslate-i18n）；resolveAcceptLanguage()（HTTP Accept-Language）、resolveDisplayLocale()（界面当前显示的文案的 locale，"en" 或 "zh-CN"，日期与时间的格式、按语言选的本地化页面都按它；auto 时读 i18n_dateLocale 消息）
+│   ├── i18n-store.ts       # 界面语言：language（auto / en / zh_CN）与热加载的语言包，persist 到页面 localStorage（key tabslate-i18n）；resolveAcceptLanguage()（HTTP Accept-Language）、resolveDisplayLocale()（界面当前显示的文案的 locale，"en" 或 "zh-CN"，日期与时间的格式、按语言选的本地化页面都按它；auto 时读 i18n_dateLocale 消息）；syncDocumentLanguage()（让 <html lang> 跟随显示语言，四个页面的 main.tsx 在渲染前调用）
 │   ├── content-summary-store.ts # 当前页面报给顶栏的筛选后书签数（仅内存）
 │   ├── action-notice-store.ts # 当前的浮动提示与它的撤销、计时（仅内存）
 │   ├── drag-feedback-store.ts # 拖拽中带着的书签、起拖的卡片、刚落下的书签（仅内存）
@@ -146,10 +146,10 @@ TabSlate/
 ├── lib/
 │   ├── page-info.ts        # PageInfo、自包含的 readPageInfo()、requestPageInfo()（content script，必要时借 activeTab 注入）
 │   ├── page-metadata.ts    # 「获取详情」：requestSiteAccess、fetchPageMetadata
-│   ├── api.ts              # TabSlate-server HTTP 客户端（auth + sync + search）；ApiError 携带 status/captchaRequired/retryAfter；searchBookmarks() 调用 GET /search；register/login/resendVerification/forgotPassword 接受可选 lang 参数，非空时注入 Accept-Language 请求头
+│   ├── api.ts              # TabSlate-server HTTP 客户端（auth + sync + search）；ApiError 携带 status/captchaRequired/retryAfter，客户端自检失败另带 code（ApiErrorCode）；API_ERROR_MESSAGE_KEYS / apiErrorMessage() 把 code 转为界面文案，无 code 时原样返回服务端文本；searchBookmarks() 调用 GET /search；register/login/resendVerification/forgotPassword 接受可选 lang 参数，非空时注入 Accept-Language 请求头
 │   ├── server-url.ts       # isSecureServerUrl()：服务器地址能否接收凭据与同步数据（https，或仅限回环地址的 http；拒绝带用户名密码的地址）；api.ts、sse-client.ts 发请求前检查，登录页 Advanced 据此提示
 │   ├── types.ts            # Workspace, Collection, Tag, Bookmark 接口定义（含 seq, deletedAt 同步字段）
-│   ├── sync-engine.ts      # SyncEngine：协调 SyncQueue + SSEClient + 定期拉取；模块单例 syncEngine
+│   ├── sync-engine.ts      # SyncEngine：协调 SyncQueue + SSEClient + 定期拉取；模块单例 syncEngine；SyncError / SYNC_ERROR_MESSAGE_KEYS / syncErrorMessage()：同步状态携带的错误（引擎或 API 的 code，或原样显示的文本）及其界面文案
 │   ├── sync-queue.ts       # SyncQueue：按实体 ID 去重、2s 防抖、指数退避推送（2s→60s）
 │   ├── sse-client.ts       # SSEClient：leader election via IndexedDB kv["sync-leader"] + EventSource 自动重连（1s→30s）
 │   ├── sync-engine-runtime.ts   # createSyncEngine()：为 SyncEngine 注入具体依赖（SyncQueue、SSEClient、api.syncPull、auth-store 的 silentRefresh）；SyncEngine 自己不构造队列与 SSE 客户端，App.tsx 的 SyncProvider 经它创建引擎
@@ -357,7 +357,7 @@ chrome.storage.local 不再用于跨页面数据同步。各进程通过 `chrome
 - 拖动来源：书签库与收藏页的书签卡片（选中时带上整个选择）、右栏的标签页、`/tabs` 页的标签页与标签页分组
 - 拖放目标（`lib/drop-ids.ts`）：内容区的书架（`content-collection-{id}#…`）、侧栏收藏集行（`sidebar-collection-{id}`）、侧栏收藏/归档/回收站（`sidebar-nav-favorites|archive|trash`）、侧栏标签页组区域（`sidebar-groups`）、`/tabs` 的浏览器分组（`group-drop-{id}`）、已保存的标签页组（`saved-group-{id}`）
 - 规则：`decideDrop`（`lib/drop-policy.ts`）决定每种组合能否放下、标签和动作；`executeDrop`（`lib/drop-execution.ts`）执行并给出提示、撤销与落点
-- 技术：dnd-kit `DndContext`；`DashboardMouseSensor`（移动 5px）与 `DashboardTouchSensor`（按住 250ms）；`pointerCollision`；`DragOverlay` 显示 `DragPreview`
+- 技术：dnd-kit `DndContext`；`DashboardMouseSensor`（移动 5px）与 `DashboardTouchSensor`（按住 250ms）；`pointerCollision`；`DragOverlay` 显示 `DragPreview`；`accessibility` 传入已翻译的 `announcements` 与 `screenReaderInstructions`（`dragAnnounce_instructions`）
 
 ## Chrome 扩展事件流
 
@@ -452,7 +452,7 @@ SyncEngine
 StoreGate → SyncProvider（render-prop） → HashRouter/dashboard
                ├── verified 会话才 new SyncEngine(getCredentials, getLocalSeq, onPullSuccess, onPushSuccess, onStatusChange)
                ├── syncStatus: "idle" | "syncing" | "error" | "offline"
-               ├── syncErrorMessage: string | null  (error 状态下的错误原因，传递给 SyncStatusIndicator tooltip)
+               ├── syncErrorMessage: string | null  (error 状态下的错误原因：onStatusChange 收到的 SyncError 经 syncErrorMessage(error, t) 转为当时界面语言的文本，传递给 SyncStatusIndicator tooltip)
                └── onForceSync → syncEngine.forceSync()
 
 AuthDialog 覆盖在 dashboard 之上；guest 可从 Sidebar 进入，未验证用户强制显示不可关闭的 VerifyEmailScreen OTP 内容。
