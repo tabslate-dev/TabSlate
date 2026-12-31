@@ -1184,7 +1184,7 @@
     "message": "This doesn't look like a Toby export file."
   },
   "import_errorTobyUnsupportedVersion": {
-    "message": "Unsupported Toby format version. Only v3 is supported."
+    "message": "Unsupported Toby format version. Only v3 and v4 are supported."
   },
   "import_errorTobyNoCollections": {
     "message": "This export file contains no collections to import."

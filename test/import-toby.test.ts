@@ -1,6 +1,6 @@
 // @ts-expect-error Bun provides this test module at runtime.
 import { describe, expect, test } from "bun:test";
-import { buildTobyImportPlan, type TobyImport } from "@/lib/import-toby";
+import { buildTobyImportPlan, parseTobyJSON, type TobyImport, validateTobyFile } from "@/lib/import-toby";
 import type { ImportTagOptions } from "@/lib/import-types";
 import type { Tag } from "@/lib/types";
 
@@ -19,6 +19,115 @@ const SAMPLE_TOBY: TobyImport = {
 };
 
 const emptyTags: Tag[] = [];
+
+function exportFile(data: object): File {
+  return new File([JSON.stringify(data)], "toby.json");
+}
+
+describe("Toby JSON exports", () => {
+  test("v3 still reads top-level lists, labels and custom card fields", async () => {
+    const data = {
+      version: 3,
+      lists: [{
+        title: " Reading ",
+        labels: [" Work ", ""],
+        cards: [{ title: "Page", customTitle: " Custom ", customDescription: " Notes ", url: "https://example.com/" }],
+      }],
+    };
+    expect(await validateTobyFile(exportFile(data))).toEqual({ valid: true, preview: { collections: 1, bookmarks: 1 } });
+    const parsed = parseTobyJSON(data);
+    expect(parsed?.version).toBe(3);
+    expect(parsed?.lists[0].labels).toEqual(["Work"]);
+    const plan = buildTobyImportPlan(parsed, "ws", new Set(), [], false);
+    expect(plan.collections[0].name).toBe("Reading");
+    expect(plan.bookmarks[0]).toMatchObject({ title: "Custom", description: "Notes" });
+  });
+
+  test("the v4 export in #15 previews and imports its collection and link", async () => {
+    const data = {
+      version: 4,
+      groups: [{
+        name: "My Collections",
+        type: "personal",
+        lists: [{
+          title: "Example collection",
+          labelIds: [],
+          cards: [{ title: "Example", url: "https://example.com/" }],
+        }],
+      }],
+      labels: {},
+    };
+    expect(await validateTobyFile(exportFile(data))).toEqual({ valid: true, preview: { collections: 1, bookmarks: 1 } });
+    const parsed = parseTobyJSON(data);
+    expect(parsed?.version).toBe(4);
+    const plan = buildTobyImportPlan(parsed, "ws", new Set(), [], false);
+    expect(plan.collections.map(c => c.name)).toEqual(["Example collection"]);
+    expect(plan.bookmarks).toHaveLength(1);
+    expect(plan.bookmarks[0]).toMatchObject({
+      title: "Example", url: "https://example.com/", collectionId: plan.collections[0].id, tags: [],
+    });
+  });
+
+  test("v4 preserves group and list order and resolves label IDs before planning", async () => {
+    const data = {
+      version: 4,
+      groups: [
+        {
+          lists: [
+            { title: "First", labelIds: ["a", "b"], cards: [{ url: "https://example.com/1" }] },
+            { title: "Empty", cards: [] },
+            { title: "Second", cards: [{ url: "https://example.com/2" }] },
+          ],
+        },
+        { lists: [] },
+        { lists: [{ title: "Third", labelIds: ["b"], cards: [{ url: "https://example.com/3" }] }] },
+      ],
+      labels: { a: " Work ", b: { name: "Reading" } },
+    };
+    expect(await validateTobyFile(exportFile(data))).toEqual({ valid: true, preview: { collections: 3, bookmarks: 3 } });
+    const parsed = parseTobyJSON(data);
+    expect(parsed?.lists.map(list => list.title)).toEqual(["First", "Empty", "Second", "Third"]);
+    const plan = buildTobyImportPlan(parsed, "ws", new Set(), [], false, 5);
+    expect(plan.collections.map(c => [c.name, c.position])).toEqual([["First", 5], ["Second", 6], ["Third", 7]]);
+    expect(plan.bookmarks.map(b => b.collectionId)).toEqual(plan.collections.map(c => c.id));
+    expect(plan.tags.map(tag => tag.name)).toEqual(["Work", "Reading"]);
+    expect(plan.bookmarks.map(b => b.tags)).toEqual([[plan.tags[0].id, plan.tags[1].id], [], [plan.tags[1].id]]);
+  });
+
+  test("malformed v4 groups or unresolved labels reject the entire file", async () => {
+    const valid = { lists: [{ cards: [{ url: "https://example.com/" }] }] };
+    for (const badGroup of [
+      null, {}, { lists: "bad" }, { lists: [null] }, { lists: [{ cards: {} }] },
+      { lists: [{ cards: [null] }] }, { lists: [{ labels: [{ name: "ignored" }] }] },
+      { lists: [{ labelIds: "a" }] }, { lists: [{ labelIds: ["missing"] }] },
+      { lists: [{ labelIds: ["constructor"] }] }, { lists: [{ labelIds: ["empty"] }] },
+    ]) {
+      const data = { version: 4, groups: [valid, badGroup], labels: { empty: { name: " " } } };
+      expect(parseTobyJSON(data)).toBeNull();
+      expect(await validateTobyFile(exportFile(data))).toEqual({ valid: false, error: "toby_unrecognized_format" });
+    }
+  });
+
+  test("v4 looks up only a label dictionary's own entries", () => {
+    const groups = [{ lists: [{ cards: [{ url: "https://example.com/" }], labelIds: ["work"] }] }];
+    const labels: Record<string, string> = Object.create({ work: "Inherited" });
+    expect(parseTobyJSON({ version: 4, groups, labels })).toBeNull();
+    expect(parseTobyJSON({ version: 4, groups, labels: [] })).toBeNull();
+  });
+
+  test("empty, mismatched and unsupported exports keep distinct validation errors", async () => {
+    const cases: [object, string][] = [
+      [{ version: 4, groups: [] }, "toby_no_collections"],
+      [{ version: 4, groups: [{ lists: [{ cards: [] }] }] }, "toby_no_collections"],
+      [{ version: 4, lists: [] }, "toby_unrecognized_format"],
+      [{ version: 3, groups: [] }, "toby_unrecognized_format"],
+      [{ version: 5, groups: [] }, "toby_unsupported_version"],
+    ];
+    for (const [data, error] of cases) {
+      expect(await validateTobyFile(exportFile(data))).toEqual({ valid: false, error });
+    }
+  });
+});
 
 describe("buildTobyImportPlan", () => {
   test("reuses existing literal top-level Toby labels by name first, including legacy /", () => {

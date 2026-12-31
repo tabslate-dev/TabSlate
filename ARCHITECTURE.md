@@ -216,7 +216,7 @@ TabSlate/
 │   ├── linkify.ts          # linkifySegments()：把备注文本切成文字与 http(s) 链接段（保留成对括号，排除句末标点与中日韩标点）；调用方渲染为 React 元素，不用 HTML
 │   ├── import-types.ts     # 导入共用类型：ValidationResult、ImportValidationErrorCode（文件校验失败的错误码，导入对话框把它映射为文案）、ImportTagOptions、ImportPlan、ImportCommitResult
 │   ├── import-chrome.ts    # Chrome 书签导出（Netscape HTML）：validateChromeFile()、parseChromeHTML()（根文件夹下的零散书签与每个一级子文件夹各成一个集合，更深层级记入 folderPath）、buildChromeImportPlan()（只收 http / https / ftp / ftps，可跳过重复）
-│   ├── import-toby.ts      # Toby 导出（JSON v3）：validateTobyFile()、parseTobyJSON()、buildTobyImportPlan()（每个列表一个集合，列表标签复用或新建为顶层标签，自定义标题与描述优先，可跳过重复）
+│   ├── import-toby.ts      # Toby JSON：validateTobyFile()、parseTobyJSON()、buildTobyImportPlan()（v3 读取 lists，v4 按组展开 groups[].lists，按 labelIds 中的字符串 ID 查顶层 labels 字典，取字符串值或对象的 name，引用无法解析时拒绝导入。每个列表一个收藏集，标签复用或新建为顶层标签，自定义标题与描述优先，可跳过重复）
 │   ├── import-tags.ts      # addImportTags()：为 ImportPlan 加来源标签树（根标签名由调用方给出，顶层重名加 (2) 后缀；Chrome 另按集合名与至多 3 层文件夹建子标签），标签配额不足时降为只建根标签或不建（provenance.mode）；normalizeImportSegment()（标签名里的 / 换成全角 ／）
 │   ├── browser/            # 浏览器差异封装：data-collection（Firefox 同意）、action-badge（保存角标）、commands（保存与全局搜索快捷键）等
 │   │   ├── action-badge.ts # flashSaveBadge()：右键保存后在发起保存的 tab 上短暂显示角标（成功为绿色 ✓，重复为琥珀色短文本并改工具栏提示），每个 tab 独立 3 秒计时

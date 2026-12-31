@@ -38,7 +38,7 @@ export interface TobyImport {
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function asTrimmedString(value: unknown): string | undefined {
@@ -82,6 +82,38 @@ function parseTobyList(raw: unknown): TobyList {
   };
 }
 
+function parseTobyV4List(raw: unknown, labels: Record<string, unknown>): TobyList | null {
+  if (!isRecord(raw)) {
+    return null;
+  }
+  if (raw.cards !== undefined && (!Array.isArray(raw.cards) || !raw.cards.every(isRecord))) {
+    return null;
+  }
+  if (raw.labels !== undefined && (!Array.isArray(raw.labels) || raw.labels.some(label => typeof label !== "string"))) {
+    return null;
+  }
+
+  const ids = raw.labelIds === undefined ? [] : raw.labelIds;
+  if (!Array.isArray(ids)) {
+    return null;
+  }
+
+  const list = parseTobyList(raw);
+  for (const id of ids) {
+    // An unresolved reference would silently lose a tag on every bookmark in this list.
+    if (typeof id !== "string" || !Object.prototype.hasOwnProperty.call(labels, id)) {
+      return null;
+    }
+    const label = labels[id];
+    const name = asTrimmedString(isRecord(label) ? label.name : label);
+    if (!name) {
+      return null;
+    }
+    (list.labels ??= []).push(name);
+  }
+  return list;
+}
+
 function isSafeUrl(url: string): boolean {
   if (url.length > MAX_URL_LENGTH) {
     return false;
@@ -103,23 +135,34 @@ export function parseTobyJSON(raw: unknown): TobyImport | null {
     return null;
   }
 
-  if (typeof raw.version !== "number") {
+  if (raw.version === 3 && Array.isArray(raw.lists)) {
+    return { version: 3, lists: raw.lists.map(parseTobyList) };
+  }
+
+  if (raw.version !== 4 || !Array.isArray(raw.groups)) {
     return null;
   }
 
-  if (!Array.isArray(raw.lists)) {
+  const labels = raw.labels === undefined ? {} : raw.labels;
+  if (!isRecord(labels)) {
     return null;
   }
 
   const lists: TobyList[] = [];
-  for (const rawList of raw.lists) {
-    lists.push(parseTobyList(rawList));
+  for (const group of raw.groups) {
+    if (!isRecord(group) || !Array.isArray(group.lists)) {
+      return null;
+    }
+    for (const rawList of group.lists) {
+      const list = parseTobyV4List(rawList, labels);
+      if (!list) {
+        return null;
+      }
+      lists.push(list);
+    }
   }
 
-  return {
-    version: raw.version,
-    lists,
-  };
+  return { version: 4, lists };
 }
 
 export async function validateTobyFile(file: File): Promise<ValidationResult> {
@@ -138,11 +181,11 @@ export async function validateTobyFile(file: File): Promise<ValidationResult> {
     return { valid: false, error: "toby_not_export" };
   }
 
-  if (!isRecord(parsed) || !("version" in parsed) || !("lists" in parsed)) {
+  if (!isRecord(parsed) || !("version" in parsed) || (!("lists" in parsed) && !("groups" in parsed))) {
     return { valid: false, error: "toby_unrecognized_format" };
   }
 
-  if (parsed.version !== 3) {
+  if (parsed.version !== 3 && parsed.version !== 4) {
     return { valid: false, error: "toby_unsupported_version" };
   }
 

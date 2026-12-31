@@ -208,8 +208,8 @@ const CASES: readonly ValidationCase[] = [
     makeFile: () => jsonFile({ version: 2, lists: [] }, "toby.json"),
     key: "import_errorTobyUnsupportedVersion",
     text: {
-      en: "Unsupported Toby format version. Only v3 is supported.",
-      zh_CN: "不支持的 Toby 格式版本。仅支持 v3。",
+      en: "Unsupported Toby format version. Only v3 and v4 are supported.",
+      zh_CN: "不支持的Toby格式版本。仅支持v3和v4。",
     },
   },
   {
