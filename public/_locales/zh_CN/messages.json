@@ -1184,7 +1184,7 @@
     "message": "这看起来不是 Toby 导出文件。"
   },
   "import_errorTobyUnsupportedVersion": {
-    "message": "不支持的 Toby 格式版本。仅支持 v3。"
+    "message": "不支持的Toby格式版本。仅支持v3和v4。"
   },
   "import_errorTobyNoCollections": {
     "message": "该导出文件中没有可导入的收藏集。"
